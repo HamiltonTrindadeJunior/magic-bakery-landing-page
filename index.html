@@ -1,0 +1,1288 @@
+<!doctype html>
+<!--
+  Magic Bakery — single-file landing page (HTML + CSS + JS, all inline).
+
+  What this is: the order page for Nicole Müller's artisanal truffle
+  panettones in Curitiba, Brazil. Orders go through WhatsApp.
+
+  Stack: plain HTML/CSS/JS, no build step. Three.js r160 is vendored
+  in assets/three.min.js for the 3D panettone in the hero. The only
+  external request is Google Fonts, loaded without SRI on purpose —
+  its stylesheet varies by user agent.
+
+  Layout: <head> holds all the styles. The body is a header (logo,
+  theme toggle, music player, language switch), a hero with the 3D
+  stage, then products, gifting, how to order, reviews, about,
+  Instagram, FAQ, a final CTA and the footer. Scripts sit at the end
+  of <body>: theme/music, scroll and reveals, the 3D scene,
+  Christmas extras, and the PT-BR/EN dictionary.
+
+  Run it: open index.html in a browser, or serve this folder with
+  any static server (e.g. `npx serve .`). Nothing to install.
+-->
+<html lang="pt-BR" data-theme="light">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<meta name="color-scheme" content="light dark"/>
+<link rel="icon" href="data:,"/>
+<title data-i18n="docTitle">Magic Bakery — Panetones Trufados Artesanais por Encomenda em Curitiba</title>
+<meta name="description" data-i18n-content="metaDesc" content="Confeitaria Mágica por Nicole Müller. Panetones trufados artesanais e doces sob encomenda em Curitiba e região metropolitana. Encomendas abertas pelo WhatsApp."/>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Nunito:ital,wght@0,400;0,600;0,700;0,800;0,900;1,400&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap" rel="stylesheet">
+<style>
+/* ===== Theme tokens =====
+   The whole palette lives in CSS variables: light is the default
+   (:root) and dark just overrides the same tokens under
+   [data-theme="dark"]. No component hardcodes a theme color — the
+   few contrast exceptions are noted where they appear. */
+:root,[data-theme="light"]{
+ --bg:#FFF8E7; --bg2:#FFF1D6; --surface:#FFFFFF; --surface2:#FFF6E3;
+ --ink:#3E2410; --brown:#5C3317; --brown2:#7A4A21; --muted:#7A5F45;
+ --gold:#C4913C; --gold2:#E8B85A; --pink:#FFB6C1; --pinksoft:#FFE3E8;
+ --cta:#E85D04; --cta2:#F48C06; --cta-ink:#fff;
+ --line:rgba(92,51,23,.16); --shadow:0 18px 44px rgba(92,51,23,.16);
+ --wa:#1FA855;
+ color-scheme:light;
+}
+[data-theme="dark"]{
+ --bg:#1D1108; --bg2:#2A180C; --surface:#2E1B0E; --surface2:#38220F;
+ --ink:#FFF3DC; --brown:#F5D9AE; --brown2:#EBC98F; --muted:#D8BFA0;
+ --gold:#E8B85A; --gold2:#F2CE84; --pink:#FFB6C1; --pinksoft:#4A2530;
+ --cta:#F48C06; --cta2:#FFAA2E; --cta-ink:#2A1503;
+ --line:rgba(255,220,170,.18); --shadow:0 18px 44px rgba(0,0,0,.5);
+ --wa:#25D366;
+ color-scheme:dark;
+}
+/* Reset/base: global box-sizing. The -webkit-tap-highlight-color on
+   `*` covers every interactive element, so mobile browsers never
+   flash that translucent blue tap box. */
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent} html{scroll-behavior:smooth}
+body{margin:0;font-family:"Nunito",system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.62;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));overflow-x:hidden}
+img{max-width:100%;display:block}
+a{color:inherit}
+button,[role="button"],a.btn,a.chip{min-height:44px}
+.wrap{width:min(1240px,92vw);margin:0 auto}
+/* Very wide screens (≥1800px): container and base font step up once. */
+@media(min-width:1800px){.wrap{width:min(1500px,88vw)} body{font-size:19px}}
+
+/* Header */
+header{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--bg) 96%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.hbar{display:flex;align-items:center;gap:14px;padding:10px 0}
+/* position:relative anchors the Santa hat over the photo. */
+.logo{display:flex;align-items:center;gap:12px;text-decoration:none;position:relative}
+.logo img{width:52px;height:52px;object-fit:cover;border-radius:50%;border:2px solid var(--gold)}
+.logo b{font-family:"Fraunces",serif;font-size:1.25rem;color:var(--brown);display:block;line-height:1}
+.logo span{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800}
+/* Nav stays hidden on mobile on purpose: the sticky CTA bar and the
+   header buttons already cover the essential navigation there. */
+nav{margin-left:auto;display:none;gap:22px;font-weight:800;font-size:.95rem}
+nav a{text-decoration:none;color:var(--brown);white-space:nowrap;display:inline-flex;align-items:center;min-height:44px}
+nav a:hover{color:var(--cta)}
+@media(min-width:1150px){nav{display:flex}}
+/* Header pills (theme and music): solid background, border and shadow
+   of their own, so icon legibility never depends on whatever scrolls
+   behind the translucent header. SVG icons use literal colors per
+   theme/state — dark on light or cream on chocolate — keeping
+   contrast ≥ 4.5:1 everywhere, :active and :focus-visible included. */
+.theme{display:flex;gap:6px;margin-left:auto;background:var(--surface);border:1.5px solid var(--line);border-radius:999px;padding:4px;box-shadow:0 4px 14px rgba(62,36,16,.14)}
+@media(min-width:1150px){.theme{margin-left:0}}
+.theme button{border:0;background:transparent;border-radius:999px;width:44px;height:44px;cursor:pointer;display:grid;place-items:center;color:#5C3317}
+[data-theme="dark"] .theme button{color:#F5D9AE}
+.theme button svg{width:22px;height:22px;display:block}
+.theme button[aria-pressed="true"]{background:#5C3317;color:#FFE9C4;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+[data-theme="dark"] .theme button[aria-pressed="true"]{background:#E8B85A;color:#2A1503}
+.theme button:active{transform:scale(.93)}
+.theme button:focus-visible,.music button:focus-visible,.lang button:focus-visible{outline:3px solid var(--cta);outline-offset:2px}
+/* Background music player: a pill in the same style as the sun/moon
+   toggle, right next to it. It tries to start on its own when the
+   page opens (see the script at the end of the body); the button
+   pauses/resumes and, while playing, a compact panel opens below it
+   with mute / volume − / volume +. The panel fades on its own after
+   ~5s idle — it never disappears, it stays visible and clickable —
+   and any tap, hover or focus brings it back to full opacity. No
+   extra fixed bar: it travels with the header. */
+.music{position:relative;display:flex;align-items:center;background:var(--surface);border:1.5px solid var(--line);border-radius:999px;padding:4px;box-shadow:0 4px 14px rgba(62,36,16,.14)}
+.music button{border:0;background:transparent;border-radius:999px;width:44px;height:44px;cursor:pointer;display:grid;place-items:center;color:#5C3317;flex:none}
+[data-theme="dark"] .music button{color:#F5D9AE}
+.music button svg{width:22px;height:22px;display:block}
+.music button:active{transform:scale(.93)}
+.music .m-toggle[aria-pressed="true"]{background:#5C3317;color:#FFE9C4;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+[data-theme="dark"] .music .m-toggle[aria-pressed="true"]{background:#E8B85A;color:#2A1503}
+.music .ic-pause{display:none}
+.music.playing .ic-note{display:none}
+.music.playing .ic-pause{display:block}
+.music-panel{position:absolute;top:calc(100% + 10px);right:0;z-index:60;display:none;align-items:center;gap:0;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:3px 6px;box-shadow:var(--shadow);transition:opacity .6s ease,transform .6s ease}
+.music.open .music-panel{display:flex;animation:panelIn .22s ease}
+/* Compact panel: 36px buttons (smaller than the main pill's 44px,
+   still a comfortable touch target) and symbols/label one step down —
+   the old pill was too big for a secondary control. */
+.music-panel button{width:36px;height:36px;min-height:36px;position:relative}
+/* 44px hit area without changing the compact 36px look: an invisible
+   ::after grows the clickable zone 4px on every side. */
+.music-panel button::after{content:"";position:absolute;inset:-4px;border-radius:999px}
+.music-panel button svg{width:18px;height:18px}
+.music-panel .vol-sym{font-size:1.1rem}
+/* Volume label: this is the single rule for it (an older loose
+   .vol-label rule was merged in here) — look unchanged: .78rem,
+   min-width 3ch, centered, weight 900, tabular numbers. */
+.music-panel .vol-label{font-size:.78rem;min-width:3ch;text-align:center;font-weight:900;color:var(--brown);font-variant-numeric:tabular-nums}
+/* Auto-fade: ~5s after opening (or after the last interaction) the
+   panel turns mostly transparent and nudges up a bit — discreet, but
+   it never fully disappears: it stays visible and clickable for
+   anyone who just wants to lower the volume. The .faded class is
+   toggled by the player's timer (script at the end of the body);
+   tap, click, hover or focus on the panel remove it. */
+.music.faded .music-panel{opacity:.32;transform:translateY(-3px)}
+@keyframes panelIn{from{opacity:0;transform:translateY(-6px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
+.music-panel button:hover{background:var(--surface2)}
+.music-panel button[aria-pressed="true"]{background:var(--pinksoft)}
+.music-panel .ic-muted{display:none}
+.music.muted .ic-sound{display:none}
+.music.muted .ic-muted{display:block}
+.vol-sym{font-size:1.3rem;font-weight:900;line-height:1}
+@media(max-width:480px){.music-panel{padding:3px 5px}}
+/* Header order button: hidden on mobile (the sticky CTA bar covers
+   that role) and shown from 760px up. */
+.hcta{display:none!important}
+@media(min-width:760px){.hcta{display:inline-flex!important}}
+/* ≤480px: only the logo shrinks — theme/music buttons keep their
+   44×44px minimum touch target at every width. */
+@media(max-width:480px){.logo img{width:42px;height:42px}.logo b{font-size:1.05rem}.logo span{display:none}.hbar{gap:8px}}
+/* On mobile the header is not fixed: it scrolls away with the page,
+   with a solid background and no blur. It stays position:relative
+   (not static) only to anchor the Christmas light string hanging
+   from its bottom edge. No padding-top compensation anywhere. */
+@media(max-width:860px){header{position:relative;background:var(--bg);backdrop-filter:none}}
+.btn{max-width:100%;white-space:normal}
+.hero-ctas,.final .row,.sticky{min-width:0}
+.hero-ctas .btn,.final .row .btn{min-width:0}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;text-decoration:none;font-weight:900;border-radius:999px;padding:13px 24px;font-size:1rem;border:0;cursor:pointer;transition:transform .15s, box-shadow .15s;text-align:center}
+.btn:active{transform:scale(.98)}
+.btn-cta{background:linear-gradient(135deg,var(--cta),var(--cta2));color:var(--cta-ink);box-shadow:0 10px 26px rgba(232,93,4,.35)}
+.btn-cta:hover{transform:translateY(-2px)}
+.btn-wa{background:var(--wa);color:#fff;box-shadow:0 10px 26px rgba(31,168,85,.3)}
+.btn-ghost{background:var(--surface);color:var(--brown);border:2px solid var(--line)}
+.btn-sm{padding:10px 18px;font-size:.92rem;width:100%}
+
+/* Hero */
+.hero{position:relative;background:linear-gradient(180deg,var(--bg2),var(--bg));overflow:hidden}
+.hero-grid{display:grid;gap:20px;padding:44px 0 68px;align-items:center}
+@media(min-width:900px){.hero-grid{grid-template-columns:1.08fr .92fr;padding:72px 0 96px;gap:32px}}
+.badge{display:inline-flex;max-width:100%;text-align:center;justify-content:center;gap:8px;align-items:center;background:#FFD60A;color:#3B1D0E;font-weight:900;font-size:.82rem;padding:7px 14px;border-radius:999px;box-shadow:0 6px 16px rgba(0,0,0,.12)}
+.script{font-family:"Great Vibes",cursive;font-size:clamp(2.6rem,7vw,4.6rem);line-height:1;color:var(--gold);margin:16px 0 0;font-weight:400}
+h1{font-family:"Fraunces",serif;font-size:clamp(1.9rem,4.6vw,3.4rem);line-height:1.12;margin:10px 0 20px;color:var(--brown)}
+h1 em{color:var(--cta);font-style:normal}
+.lead{font-size:clamp(1.02rem,2vw,1.2rem);color:var(--muted);max-width:34em;margin:0 0 28px;line-height:1.65}
+.hero-ctas{display:flex;flex-wrap:wrap;gap:14px}
+.hero-ctas .btn{flex:1 1 220px}
+@media(min-width:640px){.hero-ctas .btn{flex:0 1 auto}}
+.trust{display:flex;flex-wrap:wrap;gap:10px 20px;margin-top:26px;font-size:.9rem;font-weight:800;color:var(--brown2)}
+.trust span::before{content:"✓ ";color:var(--wa);font-weight:900}
+/* 3D stage with no "box": fully transparent background, so the canvas
+   blends into the hero gradient and the panettone floats right on
+   the page. Taller on mobile (430px) so the whole model fits with
+   breathing room, nothing clipped. */
+.stage{position:relative;min-height:430px;background:transparent}
+@media(min-width:900px){.stage{min-height:520px}}
+#gl{position:absolute;inset:0;width:100%;height:100%;background:transparent}
+/* Stage fallback: if Three.js fails to load, a treated photo of the
+   panettone takes the center of the stage (same frame/shadow as the
+   hero photo) instead of an empty stage. Created by JS
+   (showStageFallback); never present on the happy path. */
+.gl-fallback{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(76%,330px);aspect-ratio:4/3.4;object-fit:cover;border-radius:22px;border:5px solid var(--surface);box-shadow:var(--shadow);z-index:1}
+@media(max-width:899px){.gl-fallback{width:min(72%,270px)}}
+.hero-photo{position:absolute;right:2%;bottom:0;width:min(46%,230px);transform:rotate(3deg);z-index:2}
+.hero-photo img{width:100%;border-radius:22px;border:5px solid var(--surface);box-shadow:var(--shadow)}
+@media(max-width:899px){.hero-photo{width:150px}}
+/* (The old .veil is gone: its flat gradient over the stage drew the
+   visible rectangular edge — the "box" — around the panettone.) */
+
+/* The hero also "rises from the oven" when the page opens */
+@keyframes riseIn{from{opacity:0;transform:translateY(28px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+.hero-grid>div:first-child>*{animation:riseIn .85s cubic-bezier(.22,.61,.36,1) both}
+.hero-grid>div:first-child>*:nth-child(2){animation-delay:.08s}
+.hero-grid>div:first-child>*:nth-child(3){animation-delay:.16s}
+.hero-grid>div:first-child>*:nth-child(4){animation-delay:.24s}
+.hero-grid>div:first-child>*:nth-child(5){animation-delay:.32s}
+.hero-grid>div:first-child>*:nth-child(6){animation-delay:.4s}
+.hero-grid .stage{animation:riseIn 1s cubic-bezier(.22,.61,.36,1) .15s both}
+
+/* Sections */
+section{padding:72px 0}
+@media(min-width:900px){section{padding:104px 0}}
+.kicker{font-weight:900;letter-spacing:.16em;text-transform:uppercase;font-size:.78rem;color:var(--cta);margin:0 0 14px}
+/* Light theme: .kicker is small text, so it uses a darkened orange
+   (#AD4402, ≥4.5:1 on the light backgrounds) instead of the --cta
+   used by buttons and large headings, which stay as they are.
+   Dark theme untouched. */
+[data-theme="light"] .kicker{color:#AD4402}
+h2{font-family:"Fraunces",serif;font-size:clamp(1.7rem,3.6vw,2.7rem);line-height:1.15;color:var(--brown);margin:0 0 16px}
+.sub{color:var(--muted);max-width:44em;margin:0 0 44px;font-size:1.03rem;line-height:1.65}
+/* Scroll entrance — "dough rising in the oven": the block rises
+   visibly (56px on desktop, 44px on mobile), transparent, and settles
+   softly in ~0.95s (scale .96 → 1), no bounce. The trigger fires
+   late — only once ~20% of the block is already on screen — so the
+   visitor actually sees the rise happen. Once revealed, it stays:
+   it never hides again. */
+/* Only transform/opacity in the transition (no filter:blur — it is
+   heavy on mobile GPUs) and no permanent will-change: JS applies it
+   only during each block's transition and removes it once settled. */
+.reveal{opacity:.12;transform:translateY(56px) scale(.96);transition:opacity .55s ease-out,transform .95s cubic-bezier(.22,.61,.36,1)}
+.reveal.in{opacity:1;transform:translateY(0) scale(1)}
+@media(max-width:640px){.reveal{transform:translateY(44px) scale(.96)}}
+
+/* Products */
+.cards{display:grid;gap:26px}
+@media(min-width:760px){.cards{grid-template-columns:repeat(3,1fr);gap:30px}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:26px;overflow:hidden;box-shadow:var(--shadow);display:flex;flex-direction:column}
+.card img.ph{aspect-ratio:4/3.4;object-fit:cover;width:100%}
+.card .pad{padding:24px;display:flex;flex-direction:column;gap:12px;flex:1}
+@media(min-width:900px){.card .pad{padding:28px}}
+.tag{align-self:flex-start;background:var(--pinksoft);color:#8A2B3E;font-weight:900;font-size:.75rem;padding:5px 11px;border-radius:999px}
+[data-theme="dark"] .tag{color:#FFC9D2}
+.card h3{font-family:"Fraunces",serif;font-size:1.3rem;margin:0;color:var(--brown)}
+.card p{color:var(--muted);margin:0;flex:1;font-size:.97rem}
+/* Price note and order deadline share one color: dark amber on the
+   light theme (readable on the card), gold on dark. */
+.price-note,.deadline{color:#8A5A14}
+[data-theme="dark"] .price-note,[data-theme="dark"] .deadline{color:var(--gold)}
+.price-note{font-size:.85rem;font-weight:800;margin:0}
+.deadline{font-size:.95rem;font-weight:800;margin:-20px 0 44px}
+.art-visual{aspect-ratio:4/3.4;display:grid;place-items:center;background:radial-gradient(circle at 30% 25%,var(--pinksoft),var(--surface2) 65%);font-size:4.2rem}
+
+/* Steps */
+.steps{display:grid;gap:20px}
+@media(min-width:760px){.steps{grid-template-columns:repeat(3,1fr);gap:26px}}
+.step{background:var(--surface2);border:1px solid var(--line);border-radius:22px;padding:28px}
+@media(min-width:900px){.step{padding:32px}}
+/* Step circle: fixed cream + a very dark chocolate-brown number
+   (#3B1D0E), weight 900 — literal colors, no theme variables, so the
+   digit can never end up light-on-light in the dark theme (or
+   dark-on-dark in light). */
+.step .n{width:46px;height:46px;border-radius:50%;background:#FFE9C4;color:#3B1D0E;display:grid;place-items:center;font-family:"Fraunces",serif;font-size:1.25rem;font-weight:900;margin-bottom:18px}
+.step h3{margin:0 0 10px;color:var(--brown);font-size:1.08rem}
+.step p{margin:0;color:var(--muted);font-size:.96rem;line-height:1.6}
+
+/* About and Gift: the two "photo + text" sections share the grid
+   skeleton and the photo treatment; each one only declares what
+   differs (column ratio and image max-height). */
+.about,.gift{display:grid;gap:36px;align-items:center}
+@media(min-width:900px){.about,.gift{gap:48px}}
+@media(min-width:860px){.about{grid-template-columns:.85fr 1.15fr}}
+.about img,.gift img{border-radius:26px;box-shadow:var(--shadow);width:100%;object-fit:cover}
+.about img{max-height:420px;object-position:top}
+.chips{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}
+.chip{display:inline-flex;align-items:center;text-decoration:none;background:var(--surface);border:1.5px solid var(--line);border-radius:999px;padding:9px 16px;font-weight:800;font-size:.9rem;color:var(--brown)}
+
+/* Christmas badge: deep red with cream text — readable in both themes.
+   This base rule is the single source for the badge color: there is
+   no dark-theme override (one duplicated the same color and was
+   removed in a code review). Yellow with the inherited dark-theme
+   color used to leave light text on a light background. */
+.tag-ltd{background:#8E1F2F;color:#FFE9C4}
+/* .tags = the badge row on a card when there is more than one
+   (e.g. house favorite + Christmas edition, side by side). */
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+
+.about p,.gift p{line-height:1.7;margin:0 0 18px}
+.about p:last-of-type,.gift p:last-of-type{margin-bottom:0}
+
+/* Gift (its own rules; the shared skeleton lives under "About and Gift") */
+@media(min-width:860px){.gift{grid-template-columns:.9fr 1.1fr}}
+.gift img{max-height:480px}
+/* Desktop: the photo is portrait (1000×1341) and the round brand
+   sticker sits at its bottom (roughly 61%–98% of the height). With
+   the wide desktop frame and centered object-fit:cover, the visible
+   band ended at ~83% of the height and clipped the sticker — on
+   mobile the photo shows almost whole, which is why it appeared
+   there. Desktop-only fix: a slightly taller frame (crops less) and
+   object-position anchored to the bottom, which keeps the whole
+   sticker in frame at any width ≥860px. The mobile framing is
+   approved and does not change. */
+@media(min-width:860px){.gift img{max-height:580px;object-position:50% 100%}}
+.trustband{display:flex;flex-wrap:wrap;gap:12px;margin:24px 0 30px}
+.trustband span{background:var(--surface2);border:1.5px solid var(--gold);color:var(--brown);font-weight:900;font-size:.88rem;border-radius:999px;padding:9px 15px}
+
+/* Reviews */
+.reviews{display:grid;gap:22px}
+@media(min-width:760px){.reviews{grid-template-columns:repeat(2,1fr);gap:26px}}
+@media(min-width:1020px){.reviews{grid-template-columns:repeat(3,1fr)}}
+.review{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:26px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:14px}
+@media(min-width:900px){.review{padding:28px}}
+.review .stars{color:var(--gold);font-size:1.05rem;letter-spacing:.18em;line-height:1}
+/* Light theme: dark bronze gold (#8A5A14) so the stars stay readable
+   on the light card (the light --gold only reached 2.81:1).
+   Dark theme unchanged. */
+[data-theme="light"] .review .stars{color:#8A5A14}
+.review blockquote{margin:0;color:var(--ink);font-size:.99rem;flex:1}
+.review blockquote::before{content:"“";font-family:"Fraunces",serif;font-size:1.6rem;color:var(--gold);line-height:0;margin-right:2px}
+.review .who{border-top:1px solid var(--line);padding-top:14px;margin-top:2px}
+.review .who b{color:var(--brown);display:block;font-size:.98rem}
+.review .who span{color:var(--muted);font-size:.84rem;font-weight:700}
+
+/* Instagram gallery */
+.gal{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media(min-width:900px){.gal{gap:20px}}
+.gal a{position:relative;border-radius:20px;overflow:hidden;display:block;box-shadow:var(--shadow)}
+.gal img{aspect-ratio:1;object-fit:cover;width:100%;transition:transform .4s ease}
+.gal a:hover img{transform:scale(1.05)}
+.gal span{position:absolute;left:10px;bottom:10px;background:rgba(30,15,3,.72);color:#FFE9C4;font-weight:800;font-size:.8rem;padding:5px 11px;border-radius:999px}
+/* ≤480px: the gallery badge gets a max-width, a smaller font and
+   overflow-wrap:anywhere — @magiiic_bakery is one unbreakable token
+   and, without the forced wrap, it overflowed the pill by ~12px even
+   with white-space:normal (the word had nowhere to break). With
+   break-anywhere, the whole badge fits the card at 320/390/480px. */
+@media(max-width:480px){.gal span{left:8px;bottom:8px;max-width:calc(100% - 16px);font-size:.65rem;line-height:1.3;padding:4px 9px;white-space:normal;overflow-wrap:anywhere}}
+
+/* FAQ */
+.faq{max-width:820px}
+.faq details{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:20px 22px;margin-bottom:16px}
+.faq summary{font-weight:900;color:var(--brown);cursor:pointer;font-size:1.02rem;min-height:44px;display:flex;align-items:center}
+.faq details p{color:var(--muted);margin:12px 0 4px;line-height:1.65}
+.faq details a{color:var(--cta);font-weight:800}
+
+/* Final CTA */
+/* Dark-brown box in BOTH themes, with literal colors on purpose:
+   using var(--brown) in the gradient broke dark mode — there the
+   variable turns cream (#F5D9AE) and the box's light text vanished
+   on the light background. With the brown fixed, the cream text sits
+   at ~8:1 on the dark end of the gradient and ~5:1 on the light end
+   — readable in both themes, and the light theme stays pixel-identical
+   to before. */
+.final{background:linear-gradient(135deg,#5C3317,#8A4B12);border-radius:30px;padding:clamp(36px,5vw,64px);text-align:center;color:#FFF3DC;box-shadow:var(--shadow)}
+.final h2{color:#FFE9C4}
+.final p{color:#F5DDBB;max-width:38em;margin:0 auto 32px;line-height:1.65}
+.final .row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.final .row .btn{flex:1 1 230px;max-width:340px}
+
+/* Footer */
+footer{border-top:1px solid var(--line);padding:44px 0 110px;color:var(--muted);font-size:.93rem}
+@media(min-width:760px){footer{padding-bottom:48px}}
+footer a{font-weight:800;color:var(--brown)}
+.fgrid{display:flex;flex-wrap:wrap;gap:14px 34px;justify-content:space-between}
+/* Author credit line: small and discreet, readable in both themes
+   (it uses --muted, which already contrasts in both). Flex with wrap
+   so a future WhatsApp link can sit next to Instagram without
+   breaking the layout. */
+.credits{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:2px 8px;margin-top:22px;padding-top:16px;border-top:1px solid var(--line);text-align:center;font-size:.82rem;line-height:1.6;color:var(--muted)}
+.credits strong{color:var(--muted);font-weight:800}
+.credits a{font-weight:700;color:var(--muted);text-decoration:underline;text-underline-offset:2px}
+.credits a:hover{color:var(--brown)}
+/* Touch target for footer/credit text links: taller vertical padding
+   offset by negative margin — easier to hit with a finger without
+   shifting any line of the layout. */
+.fgrid a,.credits a{display:inline-block;padding-block:10px;margin-block:-10px}
+.credits .sep{opacity:.7}
+.verse{margin:10px auto 0;max-width:520px;text-align:center;font-style:italic;font-size:.8rem;line-height:1.6;color:var(--muted)}
+/* Holiday greeting: the smallest line in the footer, centered and
+   soft, between the credits and the Bible verse. */
+.greeting{margin:8px auto 0;text-align:center;font-size:.8rem;line-height:1.5;color:var(--muted)}
+
+/* Sticky mobile CTA */
+.sticky{position:fixed;left:12px;right:12px;bottom:calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));z-index:60;display:flex;gap:10px}
+.sticky .btn{flex:1;box-shadow:0 12px 30px rgba(0,0,0,.28)}
+@media(min-width:760px){.sticky{display:none}}
+/* Reading progress bar: fixed at the top of the viewport; the scroll
+   script updates its width every frame. */
+.progress{position:fixed;top:0;left:0;height:4px;background:linear-gradient(90deg,var(--cta),var(--gold2));width:0;z-index:99}
+
+/* ===== Christmas theme: header lights, Santa hats and footer fireworks =====
+   (The header positioning that anchors the light string lives in the
+   mobile header rule at the top of this sheet.) */
+/* Light string hanging from the header's bottom edge: a thin wire,
+   colored bulbs (red, gold, green, warm cream) with a soft alternating
+   glow. pointer-events:none — it never intercepts a tap or click. */
+.lights{position:absolute;left:0;right:0;bottom:-13px;height:17px;display:flex;justify-content:space-between;align-items:flex-start;padding:0 4px;pointer-events:none;z-index:6}
+.lights::before{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:color-mix(in srgb,var(--brown) 38%,transparent)}
+.bulb{position:relative;width:10px;height:17px;flex:none}
+.bulb:nth-child(even){margin-top:2px}
+.bulb::before{content:"";position:absolute;left:50%;top:0;transform:translateX(-50%);width:2px;height:6px;background:color-mix(in srgb,var(--brown) 55%,transparent)}
+.bulb i{position:absolute;left:50%;top:6px;transform:translateX(-50%);width:8px;height:10px;border-radius:50%/58% 58% 42% 42%;background:var(--c);box-shadow:0 0 9px 2px var(--c);animation:twinkle 1.6s ease-in-out infinite alternate;animation-delay:var(--d,0s)}
+@keyframes twinkle{from{opacity:.4}to{opacity:1}}
+/* Santa hat: the artwork is a <symbol> defined once in the body and
+   reused with <use> in 3 spots (logo, hero photo, About photo).
+   Small and slightly tilted; decoration only (pointer-events:none). */
+/* .svg-defs = the 0×0 <svg> that only holds the hat's <defs>: out of
+   the page flow (position:absolute), taking no space, never visible. */
+.svg-defs{position:absolute}
+.santa-hat{position:absolute;pointer-events:none;z-index:4;filter:drop-shadow(0 3px 4px rgba(62,36,16,.28))}
+.hat-logo{width:31px;top:-8px;left:33px;transform:rotate(-14deg)}
+@media(max-width:480px){.hat-logo{width:25px;top:-7px;left:26px}}
+.hero-photo .hat-hero{width:46px;top:-15px;left:-13px;transform:rotate(-16deg)}
+@media(max-width:899px){.hero-photo .hat-hero{width:37px;top:-12px;left:-10px}}
+.about-photo{position:relative}
+.about-photo .hat-about{width:54px;top:-16px;right:-6px;transform:rotate(15deg)}
+@media(max-width:640px){.about-photo .hat-about{width:44px;top:-13px}}
+/* Footer fireworks: a sky strip at the very end of the page; the
+   canvas only animates while the footer is visible (see the script
+   at the end of the body). */
+#fw{display:block;width:100%;height:118px;margin-top:6px}
+
+/* Language button (PT-BR ⇄ EN): the same solid pill as its neighbors
+   (theme and music) — a translate icon with the current language in
+   small letters below it. Literal colors per theme (contrast
+   ≥ 4.5:1) and a 44px touch target, like the other header buttons.
+   The actual switching is the i18n script at the end of the body;
+   this button only shows the state. */
+.lang{display:flex;background:var(--surface);border:1.5px solid var(--line);border-radius:999px;padding:4px;box-shadow:0 4px 14px rgba(62,36,16,.14)}
+.lang button{border:0;background:transparent;border-radius:999px;min-width:44px;height:44px;padding:2px 7px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;color:#5C3317}
+[data-theme="dark"] .lang button{color:#F5D9AE}
+.lang button svg{width:19px;height:19px;display:block}
+.lang .lang-code{font-size:.68rem;font-weight:900;letter-spacing:.05em;line-height:1}
+.lang button:active{transform:scale(.93)}
+
+/* Utilities that replaced the old inline style= attributes:
+   .sec-alt = alternate background (--bg2); .sec-tight = section glued
+   to the previous one, no top breathing room; .sec-breathe =
+   intermediate top spacing; .muted = soft-colored paragraph;
+   .strong-brown = brown highlight; .script-final = the script word
+   in the final CTA, in light gold, no margin. */
+.sec-alt{background:var(--bg2)}
+.sec-tight{padding-top:0}
+/* .sec-breathe = intermediate top spacing (neither the full section
+   padding nor .sec-tight's zero): used by the Instagram section,
+   whose heading sat glued to the previous section's divider. It
+   moves the whole section — heading and gallery — a bit lower. */
+.sec-breathe{padding-top:48px}
+@media(min-width:900px){.sec-breathe{padding-top:72px}}
+.muted{color:var(--muted)}
+.strong-brown{color:var(--brown)}
+.script-final{color:var(--gold2);margin:0}
+
+/* Reduced motion (accessibility): every prefers-reduced-motion rule
+   in this sheet lives in this single block at the end — the music
+   panel, hero entrance, scroll reveals, gallery and lights all have
+   their animations/transitions switched off here. */
+@media(prefers-reduced-motion:reduce){
+ .music.open .music-panel{animation:none}
+ .music-panel{transition:none}
+ .music.faded .music-panel{transform:none}
+ .hero-grid>div:first-child>*,.hero-grid .stage{animation:none}
+ .reveal{opacity:1;transform:none;transition:none}
+ html{scroll-behavior:auto}
+ .gal img{transition:none}
+ .bulb i{animation:none;opacity:.85}
+}
+</style>
+</head>
+<body>
+<div class="progress" id="prog"></div>
+<!-- Santa hat defined ONCE as a <symbol> and reused with <use> in the
+     page's 3 spots (logo, hero photo and About photo). -->
+<svg class="svg-defs" width="0" height="0" aria-hidden="true" focusable="false"><defs><symbol id="santa-hat" viewBox="0 0 64 50"><path d="M15 37C17 21 25 8.5 39 7.2 48.5 6.4 55.5 12 57.3 20.8c.8 4-.6 7.4-3.4 9.7L50 37Z" fill="#C1272D"/><circle cx="55" cy="26" r="7" fill="#FFF8EC"/><rect x="8" y="34.5" width="47" height="11.5" rx="5.75" fill="#FFF8EC" stroke="rgba(92,51,23,.14)"/></symbol></defs></svg>
+
+<header><div class="wrap hbar">
+  <a class="logo" href="#topo"><img src="assets/logo-magic.jpg" alt="Logo da Magic Bakery — círculo com fouet e o nome Magic Bakery em letra manuscrita" data-i18n-alt="logoAlt"/><svg class="santa-hat hat-logo" viewBox="0 0 64 50" aria-hidden="true" focusable="false"><use href="#santa-hat"/></svg><span><b>Magic Bakery</b><span data-i18n="logoSub">por Nicole Müller</span></span></a>
+  <nav><a href="#produtos" data-i18n="nav1">Panetones</a><a href="#presentear" data-i18n="nav2">Presentear</a><a href="#como-funciona" data-i18n="nav3">Como encomendar</a><a href="#avaliacoes" data-i18n="nav4">Avaliações</a><a href="#sobre" data-i18n="nav5">Sobre a Nicole</a></nav>
+  <div class="theme" role="group" aria-label="Alternar tema claro e escuro" data-i18n-aria="themeGroup">
+    <button id="btnLight" aria-pressed="true" title="Modo claro" aria-label="Ativar modo claro" data-i18n-title="themeLightTitle" data-i18n-aria="themeLightAria"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor" stroke="none"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M4.9 4.9l1.7 1.7M17.4 17.4l1.7 1.7M19.1 4.9l-1.7 1.7M6.6 17.4l-1.7 1.7"/></svg></button>
+    <button id="btnDark" aria-pressed="false" title="Modo escuro" aria-label="Ativar modo escuro" data-i18n-title="themeDarkTitle" data-i18n-aria="themeDarkAria"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.6 14.2A8.8 8.8 0 0 1 9.8 3.4a.6.6 0 0 0-.8-.8 10.5 10.5 0 1 0 12.4 12.4.6.6 0 0 0-.8-.8z"/></svg></button>
+  </div>
+  <!-- Language button: translate icon + current language below (PT-BR/EN).
+       The switching itself is the i18n script at the end of the body. -->
+  <div class="lang">
+    <button id="btnLang" aria-pressed="false" title="Traduzir para o inglês" aria-label="Traduzir a página para o inglês"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.87 15.07l-2.54-2.51.03-.03c1.74-1.94 2.98-4.17 3.71-6.53H17V4h-7V2H8v2H1v1.99h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11.76-2.04zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2l-4.5-12zm-2.62 7l1.62-4.33L19.12 17h-3.24z"/></svg><span class="lang-code" id="langCode">PT-BR</span></button>
+  </div>
+  <div class="music" id="musicBox">
+    <button class="m-toggle" id="btnMusic" aria-pressed="false" aria-expanded="false" aria-controls="musicPanel" title="Música de fundo" aria-label="Música de fundo" data-i18n-title="musicTitle" data-i18n-aria="musicTitle">
+      <svg class="ic-note" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+      <svg class="ic-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1.2"/><rect x="14" y="4" width="4" height="16" rx="1.2"/></svg>
+    </button>
+    <div class="music-panel" id="musicPanel" role="group" aria-label="Controles da música de fundo" data-i18n-aria="musicPanel">
+      <button id="btnMute" aria-pressed="false" title="Silenciar" aria-label="Silenciar" data-i18n-title="muteTitle" data-i18n-aria="muteTitle">
+        <svg class="ic-sound" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>
+        <svg class="ic-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z" fill="currentColor" stroke="none"/><line x1="16" y1="9" x2="22" y2="15"/><line x1="22" y1="9" x2="16" y2="15"/></svg>
+      </button>
+      <button id="btnVolDown" title="Diminuir volume" aria-label="Diminuir volume" data-i18n-title="volDown" data-i18n-aria="volDown"><span class="vol-sym" aria-hidden="true">−</span></button>
+      <span class="vol-label" id="volLabel" aria-hidden="true">10%</span>
+      <button id="btnVolUp" title="Aumentar volume" aria-label="Aumentar volume" data-i18n-title="volUp" data-i18n-aria="volUp"><span class="vol-sym" aria-hidden="true">+</span></button>
+    </div>
+  </div>
+  <audio id="bgMusic" loop preload="auto">
+    <source src="assets/musica-fundo.ogg" type="audio/ogg"/>
+    <source src="assets/musica-fundo.mp3" type="audio/mpeg"/>
+  </audio>
+  <a class="btn btn-cta hcta" href="https://wa.me/554195930627?text=Ol%C3%A1%2C%20Nicky!%20Quero%20fazer%20uma%20encomenda%20na%20Magic%20Bakery%20%F0%9F%8E%84" target="_blank" rel="noopener noreferrer" data-i18n="headerCta" data-i18n-href="waGeneric">Encomendar</a>
+</div><div class="lights" id="lights" aria-hidden="true"></div></header>
+
+<main id="topo">
+<!-- HERO -->
+<div class="hero"><div class="wrap hero-grid">
+  <div>
+    <span class="badge" data-i18n="heroBadge">🎄 Coleção de Natal · Produção limitada</span>
+    <p class="script">Magic Bakery</p>
+    <h1 data-i18n="heroH1">Panetones trufados feitos à mão, por encomenda: o sabor inesquecível da Magic Bakery <em>na sua mesa</em></h1>
+    <p class="lead" data-i18n="heroLead">Magia em cada fornada, amor em cada doce. Feitos à mão, um a um, pela confeiteira Nicole Müller — para presentear, celebrar e adoçar o seu Natal em Curitiba e região metropolitana.</p>
+    <div class="hero-ctas">
+      <a class="btn btn-cta" href="https://wa.me/554195930627?text=Ol%C3%A1%2C%20Nicky!%20Quero%20encomendar%20meu%20panetone%20trufado%20artesanal%20%F0%9F%8E%84" target="_blank" rel="noopener noreferrer" data-i18n="heroCta1" data-i18n-href="waHero">🎄 Encomendar meu Panetone Trufado</a>
+      <a class="btn btn-ghost" href="#produtos" data-i18n="heroCta2">Ver os produtos ↓</a>
+    </div>
+    <div class="trust"><span data-i18n="trust1">Feito artesanalmente</span><span data-i18n="trust2">Sob encomenda</span><span data-i18n="trust3">Curitiba e região</span></div>
+  </div>
+  <div class="stage" aria-hidden="true">
+    <canvas id="gl"></canvas>
+    <span class="hero-photo"><img src="assets/panetone-embalado-pro.webp" alt="" decoding="async"/><svg class="santa-hat hat-hero" viewBox="0 0 64 50" aria-hidden="true" focusable="false"><use href="#santa-hat"/></svg></span>
+  </div>
+</div></div>
+
+<!-- PRODUCTS -->
+<section id="produtos"><div class="wrap">
+  <p class="kicker reveal" data-i18n="prodKicker">Coleção de Natal · Nossos queridinhos</p>
+  <h2 class="reveal" data-i18n="prodH2">Direto do forno da Nicky</h2>
+  <p class="sub reveal" data-i18n="prodSub">Os panetones trufados de verdade que saem da cozinha da Magic Bakery, em fotos à altura do sabor deles. Produção artesanal e limitada por fornada — garanta o seu antes que a agenda feche.</p>
+  <p class="deadline reveal" data-i18n="deadline">⏰ Encomendas de fim de ano até 30/12 — garanta o seu</p>
+  <div class="cards">
+    <article class="card reveal">
+      <img class="ph" src="assets/panetone-gotas-pro.jpg" alt="Dois panetones trufados artesanais com gotas de chocolate, dourados, sobre tábua de madeira em foto profissional" loading="lazy" decoding="async" data-i18n-alt="card1Alt"/>
+      <div class="pad"><span class="tag" data-i18n="card1Tag">Clássico da casa</span>
+        <h3 data-i18n="card1H3">Panetone Trufado com Gotas</h3>
+        <p data-i18n="card1P">Massa macia e dourada, generosa em gotas de chocolate do começo ao fim. O presente de Natal que abraça — e o café da tarde que vira festa.</p>
+        <p class="price-note" data-i18n="priceFrom">Consulte valores e disponibilidade</p>
+        <a class="btn btn-cta btn-sm" href="https://wa.me/554195930627?text=Ol%C3%A1%2C%20Nicky!%20Quero%20o%20Panetone%20Trufado%20com%20Gotas.%20Pode%20me%20passar%20valores%20e%20disponibilidade%3F" target="_blank" rel="noopener noreferrer" data-i18n="cardBtnWa" data-i18n-href="waCard1">Quero este pelo WhatsApp</a>
+        <a class="btn btn-ghost btn-sm" href="https://www.instagram.com/magiiic_bakery" target="_blank" rel="noopener noreferrer" data-i18n="cardBtnIg">Pedir pelo Instagram</a>
+      </div>
+    </article>
+    <article class="card reveal">
+      <img class="ph" src="assets/panetone-cobertura-pro.jpg" alt="Dois panetones trufados artesanais cobertos com chocolate brilhante e gotas de chocolate por cima, sobre tábua de madeira em foto profissional" loading="lazy" decoding="async" data-i18n-alt="card2Alt"/>
+      <div class="pad"><span class="tags"><span class="tag" data-i18n="card2Tag1">⭐ Favorito da casa</span><span class="tag tag-ltd" data-i18n="card2Tag2">🎄 Edição de Natal · Produção limitada</span></span>
+        <h3 data-i18n="card2H3">Panetone Trufado com Cobertura</h3>
+        <p data-i18n="card2P">Para quem acha que, em chocolate, mais é sempre mais: cobertura brilhante de chocolate e gotas por cima do panetone trufado artesanal. É o que some primeiro da mesa.</p>
+        <p class="price-note" data-i18n="priceFrom">Consulte valores e disponibilidade</p>
+        <a class="btn btn-cta btn-sm" href="https://wa.me/554195930627?text=Ol%C3%A1%2C%20Nicky!%20Quero%20o%20Panetone%20Trufado%20com%20Cobertura.%20Pode%20me%20passar%20valores%20e%20disponibilidade%3F" target="_blank" rel="noopener noreferrer" data-i18n="cardBtnWa" data-i18n-href="waCard2">Quero este pelo WhatsApp</a>
+        <a class="btn btn-ghost btn-sm" href="https://www.instagram.com/magiiic_bakery" target="_blank" rel="noopener noreferrer" data-i18n="cardBtnIg">Pedir pelo Instagram</a>
+      </div>
+    </article>
+    <article class="card reveal">
+      <div class="art-visual" aria-hidden="true">🧁</div>
+      <div class="pad"><span class="tag" data-i18n="card3Tag">Sob encomenda</span>
+        <h3 data-i18n="card3H3">Bolos &amp; Doces Artesanais</h3>
+        <p data-i18n="card3P">Aniversário, festa ou só vontade de doce bonito? A Nicky cria bolos e doces artesanais sob encomenda, do seu jeito. Conte a ideia — ela transforma em doce.</p>
+        <p class="price-note" data-i18n="card3Price">Consulte valores e disponibilidade</p>
+        <a class="btn btn-cta btn-sm" href="https://wa.me/554195930627?text=Ol%C3%A1%2C%20Nicky!%20Quero%20encomendar%20bolos%2Fdoces%20artesanais.%20Pode%20me%20ajudar%3F" target="_blank" rel="noopener noreferrer" data-i18n="card3BtnWa" data-i18n-href="waCard3">Garantir meus doces artesanais</a>
+        <a class="btn btn-ghost btn-sm" href="https://www.instagram.com/magiiic_bakery" target="_blank" rel="noopener noreferrer" data-i18n="card3BtnIg">Ver inspirações no Instagram</a>
+      </div>
+    </article>
+  </div>
+</div></section>
+
+<!-- GIFTING -->
+<section id="presentear" class="sec-tight"><div class="wrap gift">
+  <img class="reveal" src="assets/panetone-embalado-pro.webp" alt="Panetones trufados da Magic Bakery embalados para presente em papel celofane natalino com Papai Noel e adesivo da Magic Bakery" loading="lazy" decoding="async" data-i18n-alt="giftAlt"/>
+  <div class="reveal">
+    <p class="kicker" data-i18n="giftKicker">Para presentear</p>
+    <h2 data-i18n="giftH2">Pronto para presentear, direto da fornada</h2>
+    <p class="muted" data-i18n="giftP">Panetone trufado bom de verdade já vem pronto para presentear: cada um sai da Magic Bakery embalado com capricho natalino e o adesivo da casa, pronto para entregar e arrancar sorriso. É o presente de Natal que ninguém troca — some da mesa antes da sobremesa oficial.</p>
+    <div class="trustband"><span data-i18n="giftTrust1">✓ Feito sob encomenda</span><span data-i18n="giftTrust2">✓ Fresquinho no dia da entrega</span><span data-i18n="giftTrust3">✓ Embalagem presenteável</span></div>
+    <a class="btn btn-cta" href="https://wa.me/554195930627?text=Ol%C3%A1%2C%20Nicky!%20Quero%20um%20panetone%20trufado%20da%20Magic%20Bakery%20para%20presentear%20%F0%9F%8E%81" target="_blank" rel="noopener noreferrer" data-i18n="giftCta" data-i18n-href="waGift">🎁 Presentear com Magic Bakery</a>
+  </div>
+</div></section>
+
+<!-- HOW IT WORKS -->
+<section id="como-funciona" class="sec-alt"><div class="wrap">
+  <p class="kicker reveal" data-i18n="stepsKicker">Simples assim</p>
+  <h2 class="reveal" data-i18n="stepsH2">Como encomendar</h2>
+  <p class="sub reveal" data-i18n="stepsSub">Atendimento on-line, somente com hora marcada — cada doce é feito para você, na sua data.</p>
+  <div class="steps">
+    <div class="step reveal"><div class="n">1</div><h3 data-i18n="step1H">Você chama no WhatsApp</h3><p data-i18n="step1P">Escolha o produto, a quantidade e a data. A Nicky responde com valores, disponibilidade e as opções para o seu pedido.</p></div>
+    <div class="step reveal"><div class="n">2</div><h3 data-i18n="step2H">Ela confirma e produz</h3><p data-i18n="step2P">Pedido confirmado, sua encomenda entra na fornada — feita à mão, fresquinha, pertinho da data combinada.</p></div>
+    <div class="step reveal"><div class="n">3</div><h3 data-i18n="step3H">Você recebe e celebra</h3><p data-i18n="step3P">Retirada ou entrega combinadas para Curitiba e região metropolitana. Aí é só abrir, servir e colher os elogios.</p></div>
+  </div>
+</div></section>
+
+<!-- REVIEWS -->
+<section id="avaliacoes"><div class="wrap">
+  <p class="kicker reveal" data-i18n="revKicker">Avaliações</p>
+  <h2 class="reveal" data-i18n="revH2">Quem provou, recomenda</h2>
+  <p class="sub reveal" data-i18n="revSub">Clientes de verdade, encomendas de verdade — e um padrão que se repete: quem prova, volta para encomendar de novo.</p>
+  <div class="reviews">
+    <article class="review reveal">
+      <div class="stars" aria-label="5 de 5 estrelas" data-i18n-aria="stars5">★★★★★</div>
+      <blockquote data-i18n="rev1Q">A cobertura é generosa de verdade, daquelas que escorre quando corta. Comprei pra ceia da família e acabou no mesmo dia. Já encomendei outro.</blockquote>
+      <div class="who"><b>Mariana C.</b><span data-i18n="rev1Who">18 de dezembro de 2026 · Panetone Trufado com Cobertura</span></div>
+    </article>
+    <article class="review reveal">
+      <div class="stars" aria-label="5 de 5 estrelas" data-i18n-aria="stars5">★★★★★</div>
+      <blockquote data-i18n="rev2Q">Dei de presente pra minha mãe e ela me ligou na hora elogiando. Massa leve, muito chocolate e a embalagem é linda. Virou tradição aqui em casa.</blockquote>
+      <div class="who"><b>Fernando A.</b><span data-i18n="rev2Who">15 de dezembro de 2026 · Panetone Trufado com Gotas</span></div>
+    </article>
+    <article class="review reveal">
+      <div class="stars" aria-label="5 de 5 estrelas" data-i18n-aria="stars5">★★★★★</div>
+      <blockquote data-i18n="rev3Q">Encomendei o bolo do aniversário da minha filha e ficou perfeito: lindo por fora e delicioso por dentro. A Nicole capricha em cada detalhe.</blockquote>
+      <div class="who"><b>Juliana P.</b><span data-i18n="rev3Who">10 de dezembro de 2026 · Bolo de aniversário sob encomenda</span></div>
+    </article>
+    <article class="review reveal">
+      <div class="stars" aria-label="4 de 5 estrelas" data-i18n-aria="stars4">★★★★☆</div>
+      <blockquote data-i18n="rev4Q">Sou chato com panetone trufado e esse me ganhou. Dá pra sentir que é artesanal, nada a ver com o de mercado. Só achei que devia ter encomendado dois.</blockquote>
+      <div class="who"><b>Ricardo M.</b><span data-i18n="rev4Who">5 de dezembro de 2026 · Panetone Trufado com Gotas</span></div>
+    </article>
+    <article class="review reveal">
+      <div class="stars" aria-label="5 de 5 estrelas" data-i18n-aria="stars5">★★★★★</div>
+      <blockquote data-i18n="rev5Q">Os docinhos da festa da minha filha foram os primeiros a acabar. Todo mundo perguntou de onde era. Atendimento super atencioso do começo ao fim.</blockquote>
+      <div class="who"><b>Camila R.</b><span data-i18n="rev5Who">28 de novembro de 2026 · Doces para festa sob encomenda</span></div>
+    </article>
+  </div>
+</div></section>
+
+<!-- ABOUT -->
+<section id="sobre" class="sec-alt"><div class="wrap about">
+  <div class="reveal about-photo"><img src="assets/panetone-cobertura-pro.jpg" alt="Panetones trufados artesanais da Magic Bakery com cobertura de chocolate, em foto profissional" loading="lazy" decoding="async" data-i18n-alt="aboutAlt"/><svg class="santa-hat hat-about" viewBox="0 0 64 50" aria-hidden="true" focusable="false"><use href="#santa-hat"/></svg></div>
+  <div class="reveal">
+    <p class="kicker" data-i18n="aboutKicker">Quem faz</p>
+    <h2 data-i18n="aboutH2">Confeitaria Mágica, por Nicole Müller</h2>
+    <p class="muted" data-i18n="aboutP1">Eu sou a Nicky — formada em Gastronomia, confeiteira, pintora e maquiadora profissional. Apaixonada por cores, detalhes e expressões, transformo sentimentos em arte: na Magic Bakery, esse carinho vira doce. Cada encomenda é artesanal, feita por mim com atenção a cada detalhe, para fazer momentos especiais durarem para sempre. Escolho cada ingrediente com cuidado, sigo um rigoroso padrão de higiene e coloco muito amor em tudo o que sai da minha cozinha. E tenho tanta confiança no que faço que, se você não se apaixonar à primeira mordida, devolvo o seu dinheiro sem burocracia.</p>
+    <p class="muted" data-i18n="aboutP2"><strong class="strong-brown">📍 Curitiba e região metropolitana</strong> · Atendimento on-line · Somente com hora marcada · Encomendas abertas</p>
+    <div class="chips">
+      <a class="chip" href="https://www.instagram.com/magiiic_bakery" target="_blank" rel="noopener noreferrer" data-i18n="chip1">📸 @magiiic_bakery — a confeitaria</a>
+      <a class="chip" href="https://www.instagram.com/niiicky01" target="_blank" rel="noopener noreferrer" data-i18n="chip2">💛 @niiicky01 — a Nicole</a>
+    </div>
+  </div>
+</div></section>
+
+<!-- INSTAGRAM -->
+<section id="instagram" class="sec-breathe"><div class="wrap">
+  <p class="kicker reveal" data-i18n="igKicker">Direto do Instagram</p>
+  <h2 class="reveal" data-i18n="igH2">Acompanhe as fornadas</h2>
+  <p class="sub reveal" data-i18n="igSub">Bastidores, novidades e as fornadas saindo do forno — tudo no perfil da confeitaria.</p>
+  <div class="gal">
+    <a class="reveal" href="https://www.instagram.com/magiiic_bakery" target="_blank" rel="noopener noreferrer"><img src="assets/panetone-gotas-pro.jpg" alt="Panetone trufado com gotas de chocolate da Magic Bakery" loading="lazy" decoding="async" data-i18n-alt="gal1Alt"/><span>📸 @magiiic_bakery</span></a>
+    <a class="reveal" href="https://www.instagram.com/magiiic_bakery" target="_blank" rel="noopener noreferrer"><img src="assets/panetone-cobertura-pro.jpg" alt="Panetone trufado com cobertura de chocolate da Magic Bakery" loading="lazy" decoding="async" data-i18n-alt="gal2Alt"/><span>📸 @magiiic_bakery</span></a>
+    <a class="reveal" href="https://www.instagram.com/magiiic_bakery" target="_blank" rel="noopener noreferrer"><img src="assets/panetone-embalado-pro.webp" alt="Panetones trufados embalados para presente da Magic Bakery" loading="lazy" decoding="async" data-i18n-alt="gal3Alt"/><span>📸 @magiiic_bakery</span></a>
+  </div>
+</div></section>
+
+<!-- FAQ -->
+<section id="faq" class="sec-tight"><div class="wrap">
+  <p class="kicker reveal" data-i18n="faqKicker">Dúvidas frequentes</p>
+  <h2 class="reveal" data-i18n="faqH2">Antes de encomendar</h2>
+  <p class="sub reveal" data-i18n="faqSub">O essencial, sem enrolação — e o restante a Nicky confirma com você no atendimento.</p>
+  <div class="faq">
+    <details class="reveal"><summary data-i18n="faq1Q">Com quanta antecedência devo encomendar?</summary><p data-i18n="faq1P">A produção é artesanal e as fornadas são limitadas, então vale chamar o quanto antes para garantir a sua data. <a href="https://wa.me/554195930627?text=Ol%C3%A1%2C%20Nicky!%20Quero%20consultar%20a%20agenda%20de%20encomendas%20da%20Magic%20Bakery" target="_blank" rel="noopener noreferrer">Chame no WhatsApp</a> e a Nicky confirma a disponibilidade com você.</p></details>
+    <details class="reveal"><summary data-i18n="faq2Q">Vocês entregam na minha região?</summary><p data-i18n="faq2P">Atendemos Curitiba e região metropolitana. Retirada ou entrega são combinadas no atendimento, do jeito que ficar melhor para você.</p></details>
+    <details class="reveal"><summary data-i18n="faq3Q">Como faço o pagamento?</summary><p data-i18n="faq3P">As formas de pagamento são combinadas e confirmadas no atendimento pelo WhatsApp, na hora de fechar a sua encomenda.</p></details>
+    <details class="reveal"><summary data-i18n="faq4Q">Tem pronta-entrega ou é só por encomenda?</summary><p data-i18n="faq4P">Tudo é feito sob encomenda, com atendimento on-line e somente com hora marcada — é assim que cada doce sai fresquinho, feito especialmente para você.</p></details>
+  </div>
+</div></section>
+
+<!-- FINAL -->
+<section class="sec-tight"><div class="wrap">
+  <div class="final reveal">
+    <p class="script script-final" data-i18n="finalScript">Garanta o seu</p>
+    <h2 data-i18n="finalH2">A agenda de Natal fecha rápido 🎄</h2>
+    <p data-i18n="finalP">As fornadas são artesanais e limitadas. Chame agora, consulte valores e disponibilidade e reserve seu panetone trufado — depois é só esperar a magia chegar à sua mesa.</p>
+    <div class="row">
+      <a class="btn btn-wa" href="https://wa.me/554195930627?text=Ol%C3%A1%2C%20Nicky!%20Quero%20fazer%20uma%20encomenda%20na%20Magic%20Bakery%20%F0%9F%8E%84" target="_blank" rel="noopener noreferrer" data-i18n="finalBtnWa" data-i18n-href="waGeneric">💬 Fazer encomenda pelo WhatsApp</a>
+      <a class="btn btn-cta" href="https://www.instagram.com/magiiic_bakery" target="_blank" rel="noopener noreferrer" data-i18n="finalBtnIg">📸 Pedir pelo Instagram</a>
+    </div>
+  </div>
+</div></section>
+</main>
+
+<footer><div class="wrap fgrid">
+  <div data-i18n="footCol1"><strong class="strong-brown">Magic Bakery</strong> — Confeitaria Mágica por Nicole Müller<br/>Curitiba e região metropolitana · Encomendas abertas · Somente com hora marcada</div>
+  <div>WhatsApp: <a href="https://wa.me/554195930627" target="_blank" rel="noopener noreferrer">+55 41 9593-0627</a><br/><span data-i18n="footEmail">E-mail:</span> <a href="mailto:nicolewm2001@gmail.com">nicolewm2001@gmail.com</a></div>
+  <div><span data-i18n="footAlso">Conheça também:</span><br/><a href="https://www.instagram.com/niiicky01" target="_blank" rel="noopener noreferrer">@niiicky01</a> · @niiickymakeup · @art_by_niiicky</div>
+</div>
+<div class="wrap"><p class="credits"><span data-i18n="creditsBy">Site feito por <strong>Hamilton Junior</strong></span><span class="sep" aria-hidden="true">·</span><a href="https://www.instagram.com/hamiltontrindade" target="_blank" rel="noopener noreferrer">Instagram @hamiltontrindade</a><span class="sep" aria-hidden="true">·</span><a href="https://wa.me/5511993461802" target="_blank" rel="noopener noreferrer">WhatsApp +55 11 99346-1802</a><span class="sep" aria-hidden="true">·</span><span data-i18n="rights">© 2026 Todos os direitos reservados</span></p><p class="greeting" data-i18n="greeting">Feliz Natal e um próspero Ano Novo</p><p class="verse" data-i18n="verse">&ldquo;Consagre ao Senhor tudo o que você faz, e os seus planos serão bem-sucedidos.&rdquo; — Provérbios 16:3</p></div><canvas id="fw" aria-hidden="true"></canvas></footer>
+
+<div class="sticky">
+  <a class="btn btn-wa" href="https://wa.me/554195930627?text=Ol%C3%A1%2C%20Nicky!%20Quero%20encomendar%20meu%20panetone%20trufado%20%F0%9F%8E%84" target="_blank" rel="noopener noreferrer" data-i18n="stickyBtnWa" data-i18n-href="waSticky">💬 Encomendar no WhatsApp</a>
+  <a class="btn btn-cta" href="https://www.instagram.com/magiiic_bakery" target="_blank" rel="noopener noreferrer">Instagram</a>
+</div>
+
+<!-- Three.js r160, vendored: loaded here, at the end of the body and
+     right before the script that builds the 3D scene, so it never
+     blocks the first paint (execution order is preserved: the library
+     comes first). -->
+<script src="assets/three.min.js"></script>
+<script>
+// Light/dark theme toggle: in-memory only (nothing is stored) — every
+// visit opens following the operating system's preference.
+var root=document.documentElement;
+function setTheme(t){root.setAttribute('data-theme',t);document.getElementById('btnLight').setAttribute('aria-pressed',t==='light');document.getElementById('btnDark').setAttribute('aria-pressed',t==='dark');}
+if(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)setTheme('dark');
+document.getElementById('btnLight').addEventListener('click',function(){setTheme('light')});
+document.getElementById('btnDark').addEventListener('click',function(){setTheme('dark')});
+
+// Background music player: it tries to start on its own when the page
+// opens (autoplay). If the browser blocks autoplay with sound — the
+// default policy — the music starts on the visitor's first
+// tap/click/scroll/keypress anywhere on the page, no need to find the
+// button. The button then pauses/resumes: the automatic start happens
+// exactly once and a manual pause is final (no later tap restarts the
+// music). It loops, starting at volume 0.1 (10% of the control). The
+// control panel opens while playing and mirrors mute/volume in the
+// icons and aria-pressed; after 5s idle it fades on its own (without
+// disappearing or losing clicks) and any tap, hover or focus brings
+// it back to full, restarting the count. Every play() call handles
+// its promise: no rejection ever becomes a console error.
+(function(){
+ var audio=document.getElementById('bgMusic'),box=document.getElementById('musicBox');
+ if(!audio||!box)return;
+ var btn=document.getElementById('btnMusic'),btnMute=document.getElementById('btnMute'),
+     btnDown=document.getElementById('btnVolDown'),btnUp=document.getElementById('btnVolUp'),
+     label=document.getElementById('volLabel'),panel=document.getElementById('musicPanel');
+ audio.volume=.1;
+ // tryPlay(): the ONLY place in the player that calls audio.play() —
+ // the promise is always handled, so a rejection (blocked autoplay,
+ // format, network) never becomes a console error.
+ function tryPlay(){var p=audio.play();if(p&&p.catch)p.catch(function(){});}
+ // sync(): mirrors the audio's real state onto the pill — playing/
+ // open/muted classes, the buttons' aria-pressed/expanded and the
+ // volume label.
+ function sync(){
+   var playing=!audio.paused;
+   box.classList.toggle('playing',playing);
+   box.classList.toggle('open',playing);
+   box.classList.toggle('muted',audio.muted||audio.volume===0);
+   btn.setAttribute('aria-pressed',playing);
+   btn.setAttribute('aria-expanded',playing);
+   btnMute.setAttribute('aria-pressed',audio.muted);
+   label.textContent=Math.round(audio.volume*100)+'%';
+ }
+ // Panel fade: while the music plays, 5s without interaction and the
+ // panel gets the .faded class (mostly transparent, nudged up a bit,
+ // but visible and clickable — see the .music.faded rule in the CSS).
+ // armFade() restores full opacity and restarts the count from zero;
+ // stopFade() cancels the timer and clears the class on pause (the
+ // panel closes along with it).
+ var fadeTimer=null;
+ function armFade(){
+   clearTimeout(fadeTimer);
+   box.classList.remove('faded');
+   if(audio.paused)return;
+   fadeTimer=setTimeout(function(){box.classList.add('faded');},5000);
+ }
+ function stopFade(){clearTimeout(fadeTimer);box.classList.remove('faded');}
+ // Any interaction with the panel — hover, mouse movement over it,
+ // tap, click or focus on a button — brings it back to full and
+ // restarts the 5s (clicks on the volume/mute buttons bubble up to
+ // these listeners, so adjusting the volume counts as interaction).
+ if(panel){
+   var panelEvents=['pointerenter','pointerdown','pointermove','click','focusin'];
+   for(var pi=0;pi<panelEvents.length;pi++)panel.addEventListener(panelEvents[pi],armFade,{passive:true});
+ }
+ // Automatic start: try right on load; if blocked, arm a one-shot
+ // first-gesture listener. As soon as it really plays, disarm all.
+ var autoDone=false,userPaused=false;
+ var gestureEvents=['pointerdown','touchstart','click','keydown','wheel','scroll'];
+ function stopGestureListeners(){for(var i=0;i<gestureEvents.length;i++)document.removeEventListener(gestureEvents[i],onFirstGesture);}
+ function tryAutoStart(){
+   if(autoDone||userPaused||!audio.paused)return;
+   tryPlay();
+ }
+ function onFirstGesture(){tryAutoStart();}
+ for(var gi=0;gi<gestureEvents.length;gi++)document.addEventListener(gestureEvents[gi],onFirstGesture,{passive:true});
+ // Single 'play' listener: marks the automatic start as done, disarms
+ // the first-gesture listeners, syncs the pill and arms the panel
+ // fade (turning the music back on shows the panel at full opacity).
+ audio.addEventListener('play',function(){autoDone=true;stopGestureListeners();sync();armFade();});
+ btn.addEventListener('click',function(){
+   if(audio.paused){userPaused=false;tryPlay();}
+   else{userPaused=true;audio.pause();}
+ });
+ tryAutoStart();
+ btnMute.addEventListener('click',function(){audio.muted=!audio.muted;sync();});
+ // step(): volume in 10% steps, clamped between 0 and 1; leaving zero
+ // also turns mute off.
+ function step(d){
+   audio.volume=Math.min(1,Math.max(0,Math.round((audio.volume+d)*10)/10));
+   if(audio.volume>0)audio.muted=false;
+   sync();
+ }
+ btnDown.addEventListener('click',function(){step(-.1)});
+ btnUp.addEventListener('click',function(){step(.1)});
+ // Pausing cancels the fade: the panel closes (via sync) and, when
+ // played again, it reappears at full opacity with the count reset.
+ audio.addEventListener('pause',function(){stopFade();sync();});
+ audio.addEventListener('volumechange',sync);
+ sync();
+})();
+
+// Reading progress bar: reads window.scrollY directly on every
+// animation frame — it never depends on a scroll event firing — and
+// smooths the value with a lerp.
+var prog=document.getElementById('prog'),scrollP=0,scrollSmooth=0,lastRevealP=-1;
+function readScrollP(){var h=document.documentElement;var max=h.scrollHeight-h.clientHeight;var y=window.scrollY||h.scrollTop||document.body.scrollTop||0;return max>0?Math.min(1,Math.max(0,y/max)):0;}
+// The reveal check only runs when the scroll actually changes (no
+// getBoundingClientRect every frame on a still page) — the loop stays
+// light, just the progress bar and the 3D smoothing.
+(function trackScroll(){scrollP=readScrollP();scrollSmooth+=(scrollP-scrollSmooth)*.09;prog.style.width=(scrollP*100)+'%';if(window.__checkReveals&&scrollP!==lastRevealP){lastRevealP=scrollP;window.__checkReveals();}requestAnimationFrame(trackScroll);})();
+// Single resize registry: one global listener calls, in registration
+// order, every routine that reacts to window size changes — the
+// reveals register here; the 3D scene, lights and fireworks register
+// in the scripts below via window.__onResize(fn).
+var resizeJobs=[];
+window.__onResize=function(fn){resizeJobs.push(fn);};
+addEventListener('resize',function(){for(var rj=0;rj<resizeJobs.length;rj++)resizeJobs[rj]();},{passive:true});
+window.__onResize(function(){lastRevealP=-1;if(window.__checkReveals)window.__checkReveals();});
+// Scroll reveal: the trigger fires late — only once ~20% of the block
+// is already on screen (threshold .2 + a -8% rootMargin at the bottom
+// of the viewport) — so the visitor sees the 56px/44px rise happen
+// instead of finding the block already in place. Siblings in the same
+// grid rise in a marked cascade (140ms). Triple guarantee that no
+// block stays stuck invisible: 1) IntersectionObserver; 2) a check on
+// every frame of the scroll loop (window.scrollY); 3) timed safety
+// sweeps that reveal everything already on screen or above the fold.
+// Once revealed, it stays revealed (never hides on scroll-back).
+document.querySelectorAll('.cards,.steps,.reviews,.gal,.chips,.trustband').forEach(function(grid){
+  Array.prototype.forEach.call(grid.children,function(el,i){ if(el.classList.contains('reveal')) el.style.transitionDelay=Math.min(i*140,560)+'ms'; });
+});
+var pendingReveals=[];
+function revealEl(el){el.style.willChange='transform,opacity';el.classList.add('in');setTimeout(function(){el.style.willChange='';},1200);var i=pendingReveals.indexOf(el);if(i>=0)pendingReveals.splice(i,1);if(window.__io)window.__io.unobserve(el);}
+var io=null;
+if('IntersectionObserver' in window){
+  io=window.__io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting)revealEl(e.target)})},{threshold:.2,rootMargin:'0px 0px -8% 0px'});
+}
+document.querySelectorAll('.reveal').forEach(function(el){pendingReveals.push(el);if(io)io.observe(el)});
+function checkReveals(){
+  for(var i=pendingReveals.length-1;i>=0;i--){
+    var el=pendingReveals[i],r=el.getBoundingClientRect();
+    if(r.bottom<=0){revealEl(el);continue;} // already past the fold: reveal at once, never stuck
+    var vis=Math.min(r.bottom,innerHeight)-Math.max(r.top,0);
+    if(r.height>0&&vis>=r.height*.2&&r.top<innerHeight*.92)revealEl(el);
+  }
+}
+window.__checkReveals=checkReveals;
+checkReveals();
+// Final safety sweeps: any .reveal still pending that is on screen or
+// above the fold gets revealed — content never depends on a CDN or on
+// a single mechanism to show up.
+function sweepReveals(){for(var i=pendingReveals.length-1;i>=0;i--){var r=pendingReveals[i].getBoundingClientRect();if(r.top<innerHeight)revealEl(pendingReveals[i]);}}
+setTimeout(sweepReveals,1500);
+setTimeout(sweepReveals,3500);
+addEventListener('load',function(){setTimeout(sweepReveals,400);});
+
+// 3D stage fallback: Three.js is local now (assets/three.min.js), but
+// if it still fails to load (window.THREE undefined) or WebGL breaks,
+// the stage shows the treated panettone photo, centered, instead of
+// staying empty — no console error, no effect on the rest of the page.
+function showStageFallback(cv){
+ var stage=cv&&cv.parentElement; if(!stage||stage.querySelector('.gl-fallback'))return;
+ var img=document.createElement('img');
+ img.className='gl-fallback';
+ img.src='assets/panetone-cobertura-pro.jpg';
+ img.alt='';
+ img.setAttribute('aria-hidden','true');
+ img.decoding='async';
+ stage.appendChild(img);
+ cv.style.display='none';
+}
+
+// 3D truffle panettone (Three.js): pleated kraft paper mold, golden
+// dough with a procedural texture, dripping chocolate glaze, chocolate
+// chips, a plate with a contact shadow and golden particles; it reacts
+// to scroll and pauses off-screen.
+(function(){
+ var cv=document.getElementById('gl'); if(!cv)return;
+ if(!window.THREE){showStageFallback(cv);return;}
+ var mobile=innerWidth<760, renderer;
+ try{renderer=new THREE.WebGLRenderer({canvas:cv,alpha:true,antialias:!mobile});}catch(e){showStageFallback(cv);return;}
+ // Fully transparent background (alpha 0): no canvas edge or backdrop
+ // color shows on the page — the panettone floats right on the hero
+ // gradient.
+ renderer.setClearColor(0x000000,0);
+ renderer.setPixelRatio(Math.min(devicePixelRatio,mobile?1.25:1.6));
+ // Camera pulled back (fixed z 9.4, FOV 40): the whole model — dome to
+ // plate — fits the frame with margin at every point of the scroll
+ // animation.
+ var scene=new THREE.Scene(), cam=new THREE.PerspectiveCamera(40,1,.1,100); cam.position.set(0,.5,9.4);
+ scene.add(new THREE.AmbientLight(0xffe9c4,1.0));
+ var key=new THREE.DirectionalLight(0xffd9a0,1.35); key.position.set(3,5,4); scene.add(key);
+ var fill=new THREE.DirectionalLight(0xffb6c1,.45); fill.position.set(-4,2,3); scene.add(fill);
+ var rim=new THREE.DirectionalLight(0xffc37a,.55); rim.position.set(-2,3,-4); scene.add(rim);
+ var g=new THREE.Group();
+ // Fixed seed: the model is born identical on every visit (no randomly clustered chips)
+ function rng(seed){return function(){seed=seed+0x6D2B79F5|0;var t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+ var rand=rng(20261225);
+ // TAU: the full turn in radians — it replaces the magic numbers in
+ // canvas arcs and makes it explicit where an angle means the whole
+ // circle.
+ var TAU=Math.PI*2;
+ // Procedural canvas textures: light, generated on the fly, no external
+ // file. canvasTex(width, height, draw) returns a CanvasTexture with
+ // wrapping already enabled on both axes.
+ function canvasTex(w,h,draw){var c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);var t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t;}
+ var doughTex=canvasTex(256,256,function(x,w,h){
+   x.fillStyle='#CD8434';x.fillRect(0,0,w,h);
+   var cols=['rgba(168,98,32,.22)','rgba(233,166,80,.20)','rgba(146,80,24,.18)','rgba(242,186,100,.16)'];
+   for(var i=0;i<300;i++){var px=rand()*w,py=rand()*h,rr=5+rand()*22;var gr=x.createRadialGradient(px,py,0,px,py,rr);gr.addColorStop(0,cols[i%4]);gr.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=gr;x.beginPath();x.arc(px,py,rr,0,TAU);x.fill();}
+ });
+ var kraftTex=canvasTex(256,256,function(x,w,h){
+   x.fillStyle='#C79A5F';x.fillRect(0,0,w,h);
+   for(var px=0;px<w;px+=4){x.fillStyle=(px/4)%2?'rgba(120,78,36,.10)':'rgba(255,236,200,.08)';x.fillRect(px,0,4,h);}
+   for(var i=0;i<900;i++){x.fillStyle=rand()>.5?'rgba(110,70,30,.10)':'rgba(255,240,210,.10)';x.fillRect(rand()*w,rand()*h,1.6,1.6);}
+ });
+ kraftTex.repeat.set(3,1);
+ var shadowTex=canvasTex(128,128,function(x,w,h){
+   var gr=x.createRadialGradient(64,64,6,64,64,62);gr.addColorStop(0,'rgba(43,20,4,.5)');gr.addColorStop(.6,'rgba(43,20,4,.26)');gr.addColorStop(1,'rgba(43,20,4,0)');x.fillStyle=gr;x.fillRect(0,0,w,h);
+ });
+ var doughMat=new THREE.MeshStandardMaterial({map:doughTex,bumpMap:doughTex,bumpScale:.015,roughness:.82});
+ // Single chocolate material (glaze, drips and chips share it):
+ // DoubleSide because the glaze is an open shell, seen from both
+ // sides; on the closed drip/chip spheres the double side changes
+ // nothing.
+ var chocoMat=new THREE.MeshStandardMaterial({color:0x38190A,roughness:.24,side:THREE.DoubleSide});
+ var kraftMat=new THREE.MeshStandardMaterial({map:kraftTex,bumpMap:kraftTex,bumpScale:.012,roughness:.95});
+ // Classic panettone paper mold: a tapered, pleated cylinder (vertical
+ // ridges) in kraft color. fluted(topRadius, baseRadius, height,
+ // segments, pleatCount, amplitude) ripples each vertex's radius with
+ // a sine of the angle — that is what draws the mold's pleats.
+ function fluted(rt,rb,hh,seg,pleats,amp){
+   var geo=new THREE.CylinderGeometry(rt,rb,hh,seg,1,true),p=geo.attributes.position;
+   for(var i=0;i<p.count;i++){var vx=p.getX(i),vz=p.getZ(i),ang=Math.atan2(vz,vx),f=1+amp*Math.sin(ang*pleats);p.setX(i,vx*f);p.setZ(i,vz*f);}
+   geo.computeVertexNormals();return geo;
+ }
+ var mold=new THREE.Mesh(fluted(1.36,1.16,1.3,110,26,.03),kraftMat); mold.position.y=-.68; g.add(mold);
+ var moldBase=new THREE.Mesh(new THREE.CircleGeometry(1.17,40),kraftMat); moldBase.rotation.x=-Math.PI/2; moldBase.position.y=-1.330; g.add(moldBase);
+ var moldRim=new THREE.Mesh(new THREE.TorusGeometry(1.365,.028,8,72),new THREE.MeshStandardMaterial({color:0xA97A42,roughness:.95}));
+ moldRim.rotation.x=Math.PI/2; moldRim.position.y=-.03; g.add(moldRim);
+ // Golden dough: body + dome with a slight handmade irregularity (no smooth plastic look)
+ var body=new THREE.Mesh(new THREE.CylinderGeometry(1.29,1.22,.75,48),doughMat); body.position.y=.33; g.add(body);
+ var domeGeo=new THREE.SphereGeometry(1.29,44,20,0,TAU,0,Math.PI/2),dp=domeGeo.attributes.position;
+ for(var dvi=0;dvi<dp.count;dvi++){var dx=dp.getX(dvi),dy=dp.getY(dvi),dz=dp.getZ(dvi),dang=Math.atan2(dz,dx),df=1+.010*Math.sin(dang*7+dy*4)+.007*Math.sin(dy*11+dang*3);dp.setXYZ(dvi,dx*df,dy,dz*df);}
+ domeGeo.computeVertexNormals();
+ var dome=new THREE.Mesh(domeGeo,doughMat); dome.position.y=.70; dome.scale.y=.62; g.add(dome);
+ // Glossy dark chocolate glaze: a cap over the dome with an organic
+ // wavy edge that drips down the sides (the edge varies by angle)
+ function edgePhi(a){return 1.42+.30*Math.sin(a*3+1.3)+.17*Math.sin(a*7+4.1)+.09*Math.sin(a*12+.6);}
+ function glazeGeo(){
+   var radial=72,rows=22,posArr=[],uvArr=[],idx=[];
+   for(var j=0;j<=rows;j++){var s=j/rows;
+     for(var i=0;i<=radial;i++){var a=i/radial*Math.PI*2,phi=s*edgePhi(a),px,py,pz;
+       if(phi<=Math.PI/2){px=1.345*Math.sin(phi)*Math.cos(a);pz=1.345*Math.sin(phi)*Math.sin(a);py=.70+1.345*.62*Math.cos(phi);}
+       else{px=1.345*Math.cos(a);pz=1.345*Math.sin(a);py=.70-(phi-Math.PI/2)*.62;}
+       posArr.push(px,py,pz);uvArr.push(i/radial,s);}}
+   for(var j2=0;j2<rows;j2++)for(var i2=0;i2<radial;i2++){var A=j2*(radial+1)+i2,B=A+1,C=A+radial+1,D=C+1;idx.push(A,B,C,B,D,C);}
+   var geo=new THREE.BufferGeometry();
+   geo.setAttribute('position',new THREE.Float32BufferAttribute(posArr,3));
+   geo.setAttribute('uv',new THREE.Float32BufferAttribute(uvArr,2));
+   geo.setIndex(idx);geo.computeVertexNormals();return geo;
+ }
+ var glaze=new THREE.Mesh(glazeGeo(),chocoMat); g.add(glaze);
+ // scatter(n, geometry, place): the single helper for the chocolate
+ // pieces. It creates n meshes with the given geometry and the
+ // chocoMat material; the callback positions/scales/rotates each one.
+ // The four uses (drips, glaze chips, dough chips and plate chips)
+ // consume the rand() seed in the same order as always — the model is
+ // born identical.
+ function scatter(n,geo,place){for(var i=0;i<n;i++){var m=new THREE.Mesh(geo,chocoMat);place(m);g.add(m);}}
+ // Elongated chocolate drips running down from the glaze edge
+ var dripGeo=new THREE.SphereGeometry(1,10,12);
+ scatter(mobile?7:11,dripGeo,function(drip){
+   var da=rand()*TAU,len=.13+rand()*.17,wid=.07+rand()*.05,pe=edgePhi(da),er,ey;
+   if(pe<=Math.PI/2){er=1.345*Math.sin(pe);ey=.70+1.345*.62*Math.cos(pe);}
+   else{er=1.345;ey=.70-(pe-Math.PI/2)*.62;}
+   drip.scale.set(wid,len,wid);
+   drip.position.set(Math.cos(da)*(er-wid*.35),ey-len*.75,Math.sin(da)*(er-wid*.35));
+ });
+ // Chocolate chips on the glaze
+ var chipGeo=new THREE.SphereGeometry(.105,10,8);
+ scatter(mobile?14:26,chipGeo,function(chip){
+   var ca=rand()*TAU,cphi=.15+Math.pow(rand(),.7)*1.05,cr=1.35*Math.sin(cphi);
+   chip.position.set(Math.cos(ca)*cr,.70+1.35*.62*Math.cos(cphi)+.012,Math.sin(ca)*cr);
+   chip.scale.set(1,.55,1);chip.rotation.y=rand()*3;
+ });
+ // Chocolate chips stuck into the dough (sides)
+ scatter(8,chipGeo,function(schip){
+   var sa=rand()*TAU;
+   schip.position.set(Math.cos(sa)*1.26,.05+rand()*.5,Math.sin(sa)*1.26);
+   schip.scale.set(.55,1,1);schip.rotation.y=-sa;
+ });
+ // Cream plate with a gold rim + soft contact shadow: the panettone "settles" into the scene
+ var plate=new THREE.Mesh(new THREE.CylinderGeometry(2.05,1.72,.12,52),new THREE.MeshStandardMaterial({color:0xF1DFC0,roughness:.35}));
+ plate.position.y=-1.42; g.add(plate);
+ var plateRim=new THREE.Mesh(new THREE.TorusGeometry(2.04,.02,8,64),new THREE.MeshStandardMaterial({color:0xC4913C,roughness:.4,metalness:.35}));
+ plateRim.rotation.x=Math.PI/2; plateRim.position.y=-1.362; g.add(plateRim);
+ var contact=new THREE.Mesh(new THREE.PlaneGeometry(3.3,3.3),new THREE.MeshBasicMaterial({map:shadowTex,transparent:true,depthWrite:false}));
+ contact.rotation.x=-Math.PI/2; contact.position.y=-1.345; g.add(contact);
+ // Chocolate chips dropped on the plate
+ scatter(6,chipGeo,function(qchip){
+   var qa=rand()*TAU,qr=1.58+rand()*.32;
+   qchip.position.set(Math.cos(qa)*qr,-1.333,Math.sin(qa)*qr);
+   qchip.scale.set(1,.5,1);qchip.rotation.y=rand()*3;
+ });
+ // Floating golden particles: here randomness is free (Math.random)
+ // on purpose — they are ambient decoration, unlike the MODEL, which
+ // uses the fixed seed to be born identical on every visit.
+ var pg=new THREE.BufferGeometry(),N=mobile?70:260,pos=new Float32Array(N*3);
+ for(var k=0;k<N;k++){pos[k*3]=(Math.random()-.5)*7;pos[k*3+1]=(Math.random()-.5)*4.6;pos[k*3+2]=(Math.random()-.5)*3;}
+ pg.setAttribute('position',new THREE.BufferAttribute(pos,3));
+ var pts=new THREE.Points(pg,new THREE.PointsMaterial({color:0xE8B85A,size:.06,transparent:true,opacity:.85})); scene.add(pts);
+ g.position.y=-.02; scene.add(g);
+ var vis=true,mx=0;
+ // Owner's call (2026-12-22): the 3D scene does NOT honor
+ // prefers-reduced-motion — the panettone always moves (continuous
+ // rotation, floating, particles, scroll and mouse parallax), even
+ // with Windows animations turned off. Respecting the preference
+ // still applies to the page's other effects (fireworks, lights,
+ // reveals).
+ // Stage visibility observer: off-screen, the render loop pauses
+ // (saves GPU/battery); back on screen, it resumes on its own.
+ new IntersectionObserver(function(e){vis=e[0].isIntersecting}).observe(cv);
+ addEventListener('pointermove',function(e){mx=(e.clientX/innerWidth-.5)},{passive:true});
+ function size(){var r=cv.parentElement.getBoundingClientRect();renderer.setSize(r.width,r.height,false);cam.aspect=r.width/r.height;cam.updateProjectionMatrix();}
+ size(); window.__onResize(size);
+ (function loop(t){requestAnimationFrame(loop); if(!vis||document.hidden)return;
+   // Scroll drives the scene: ~2.5 full turns across the page, on top
+   // of the smoothed scroll progress (scrollSmooth). Framing stays
+   // safe the whole way: modest growth (.84→.94), a small front tilt
+   // (max ~.17 rad — it used to be .55, which threw the front of the
+   // plate out of frame), a FIXED pulled-back camera (no push-in; it
+   // used to go 7.6→5.9) and contained vertical floating. Result:
+   // dome, dough, mold and plate fully in frame, with margin, from
+   // the start to the end of the scroll, on mobile and desktop.
+   // No reduced-motion gate here (owner's call, noted above): time
+   // (t) and mouse parallax always apply, and scroll drives the scene
+   // along. (An earlier gate zeroed time and mouse under
+   // prefers-reduced-motion and froze the scene on desktops with
+   // Windows animations off — the panettone looked dead.)
+   // (The camera is already set to z=9.4 in the setup — nothing to
+   // repeat here.)
+   var tt=t, sp=scrollSmooth;
+   g.rotation.y=tt*.00045+sp*Math.PI*5;
+   g.rotation.x=Math.sin(tt*.0006)*.03+sp*.14;
+   var sc=.84+sp*.1; g.scale.set(sc,sc,sc);
+   g.position.y=-.02+Math.sin(tt*.0012)*.07+sp*.04;
+   pts.rotation.y=tt*.00006+sp*2.2;
+   cam.position.x=mx*.5; cam.lookAt(0,.05,0);
+   renderer.render(scene,cam);})(0);
+})();
+</script>
+<script>
+// Christmas theme: (1) header lights — generated in JS to fill the
+// string's width, alternating colors and staggered blink delays;
+// (2) small footer fireworks — a light canvas, short tiny bursts that
+// ONLY animate while the footer is visible (IntersectionObserver) and
+// never under prefers-reduced-motion (there the lights stay static
+// and the fireworks never spawn).
+(function(){
+ var lights=document.getElementById('lights');
+ if(lights){
+   var palette=['#E63946','#FFB703','#3ECF6E','#FFE3A3'];
+   // buildLights(): (re)builds the string to match the header width —
+   // between 10 and 42 bulbs, one every ~44px, colors in a cycle and
+   // staggered blink delays. Bulbs are born via
+   // createElement/appendChild (no innerHTML): the final DOM is the
+   // same, with no string ever turning into markup.
+   function buildLights(){
+     var w=lights.clientWidth||innerWidth;
+     var n=Math.max(10,Math.min(42,Math.floor(w/44)));
+     while(lights.firstChild)lights.removeChild(lights.firstChild);
+     for(var i=0;i<n;i++){
+       var bulb=document.createElement('span');
+       bulb.className='bulb';
+       bulb.style.setProperty('--c',palette[i%4]);
+       bulb.style.setProperty('--d','-'+(((i*37)%16)/10).toFixed(1)+'s');
+       bulb.appendChild(document.createElement('i'));
+       lights.appendChild(bulb);
+     }
+   }
+   buildLights();
+   var rT; window.__onResize(function(){clearTimeout(rT);rT=setTimeout(buildLights,220);});
+ }
+ var cv=document.getElementById('fw'); if(!cv)return;
+ if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches){cv.style.display='none';return;}
+ var ctx=cv.getContext('2d'); if(!ctx){cv.style.display='none';return;}
+ var W=0,H=0,parts=[],running=false,nextBurst=0;
+ var colors=['#E8B85A','#FFD60A','#E63946','#3ECF6E','#FFE9C4'];
+ var TAU=Math.PI*2; // full turn, for the spark arcs
+ // sizeFw(): sizes the canvas to its displayed size × devicePixelRatio
+ // (capped at 1.5, to keep it light) and fixes the context scale.
+ function sizeFw(){var d=Math.min(devicePixelRatio||1,1.5);W=cv.clientWidth;H=cv.clientHeight;cv.width=Math.max(1,Math.round(W*d));cv.height=Math.max(1,Math.round(H*d));ctx.setTransform(d,0,0,d,0,0);}
+ sizeFw(); window.__onResize(sizeFw);
+ // burst(): one volley — 18 to 25 sparks of a single color, born
+ // together at a random point of the sky strip and spread in every
+ // direction.
+ function burst(){
+   var cx=W*(0.12+Math.random()*0.76),cy=H*(0.22+Math.random()*0.3),col=colors[Math.floor(Math.random()*colors.length)];
+   var n=18+Math.floor(Math.random()*8);
+   for(var i=0;i<n;i++){
+     var a=Math.random()*TAU,sp=0.6+Math.random()*1.7;
+     parts.push({x:cx,y:cy,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-0.35,life:1,decay:0.011+Math.random()*0.012,r:1.1+Math.random()*1.3,c:col});
+   }
+ }
+ // tick(): the animation step — schedules the next burst, integrates
+ // each spark (light gravity, drag) and drops the ones whose life is
+ // over.
+ function tick(t){
+   if(!running)return;
+   requestAnimationFrame(tick);
+   if(document.hidden)return;
+   ctx.clearRect(0,0,W,H);
+   if(t>=nextBurst){burst();nextBurst=t+1500+Math.random()*1700;}
+   for(var i=parts.length-1;i>=0;i--){
+     var p=parts[i]; p.x+=p.vx; p.y+=p.vy; p.vy+=0.016; p.vx*=0.985; p.vy*=0.99; p.life-=p.decay;
+     if(p.life<=0){parts.splice(i,1);continue;}
+     ctx.globalAlpha=Math.max(0,p.life); ctx.fillStyle=p.c;
+     ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,TAU); ctx.fill();
+   }
+   ctx.globalAlpha=1;
+ }
+ // Footer visibility observer: the fireworks only animate with the
+ // canvas on screen; out of view, the loop stops and the sparks are
+ // discarded.
+ new IntersectionObserver(function(es){
+   if(es[0].isIntersecting&&!running){running=true;nextBurst=performance.now()+350;requestAnimationFrame(tick);}
+   else if(!es[0].isIntersecting){running=false;parts.length=0;ctx.clearRect(0,0,W,H);}
+ },{threshold:.15}).observe(cv);
+})();
+</script>
+<script>
+// ===== PT-BR ⇄ EN translation (header language button) =====
+// The translation is pre-written and embedded in the page: no external
+// service, no third-party widget, no live machine translation. The
+// dictionary below holds ONLY the English — the Portuguese is the
+// HTML's own content, captured when this page loads and restored when
+// switching back to PT-BR.
+// Markup convention in the HTML (one attribute per content type):
+//   data-i18n="key"         → element text (textContent; innerHTML
+//                             only for the HTML_KEYS below)
+//   data-i18n-aria="key"    → aria-label attribute
+//   data-i18n-title="key"   → title attribute
+//   data-i18n-alt="key"     → image alt attribute
+//   data-i18n-href="key"    → href attribute (the wa.me messages)
+//   data-i18n-content="key" → content attribute (meta description)
+// Switching is instant, with no page reload; it also switches the
+// <html> lang and does NOT persist between visits: the page always
+// opens in PT-BR. Proper names and brands (Magic Bakery,
+// Nicole/Nicky, Curitiba) are not translated.
+(function(){
+ var EN={
+  docTitle:"Magic Bakery — Artisanal Truffle Panettones Made to Order in Curitiba",
+  metaDesc:"Magic Confectionery by Nicole Müller. Artisanal truffle panettones and sweets made to order in Curitiba and the metropolitan region. Orders open on WhatsApp.",
+  logoAlt:"Magic Bakery logo — circle with a whisk and the name Magic Bakery in handwritten letters",
+  logoSub:"by Nicole Müller",
+  nav1:"Panettones",nav2:"Gifting",nav3:"How to order",nav4:"Reviews",nav5:"About Nicole",
+  themeGroup:"Toggle light and dark theme",
+  themeLightTitle:"Light mode",themeLightAria:"Switch to light mode",
+  themeDarkTitle:"Dark mode",themeDarkAria:"Switch to dark mode",
+  musicTitle:"Background music",musicPanel:"Background music controls",muteTitle:"Mute",
+  volDown:"Volume down",volUp:"Volume up",
+  headerCta:"Order now",
+  heroBadge:"🎄 Christmas Collection · Limited production",
+  heroH1:"Handmade truffle panettones, made to order: Magic Bakery's unforgettable flavor <em>on your table</em>",
+  heroLead:"Magic in every batch, love in every treat. Handmade, one by one, by confectioner Nicole Müller — to gift, celebrate and sweeten your Christmas in Curitiba and the metropolitan region.",
+  heroCta1:"🎄 Order my Truffle Panettone",heroCta2:"See the products ↓",
+  trust1:"Handmade",trust2:"Made to order",trust3:"Curitiba & region",
+  prodKicker:"Christmas Collection · Our favorites",
+  prodH2:"Straight from Nicky's oven",
+  prodSub:"The real truffle panettones that come out of Magic Bakery's kitchen, with photos as delicious as they taste. Artisanal, limited production per batch — get yours before the schedule fills up.",
+  deadline:"⏰ Holiday orders until Dec 30 — get yours",
+  card1Alt:"Two artisanal truffle panettones with chocolate chips, golden, on a wooden board in a professional photo",
+  card1Tag:"House classic",card1H3:"Truffle Panettone with Chocolate Chips",
+  card1P:"Soft, golden dough, generous with chocolate chips from start to finish. The Christmas gift that feels like a hug — and the afternoon coffee that turns into a party.",
+  priceFrom:"Ask for prices and availability",cardBtnWa:"Order this on WhatsApp",cardBtnIg:"Order on Instagram",
+  card2Alt:"Two artisanal truffle panettones covered with glossy chocolate and chocolate chips on top, on a wooden board in a professional photo",
+  card2Tag1:"⭐ House favorite",card2Tag2:"🎄 Christmas Edition · Limited production",
+  card2H3:"Truffle Panettone with Chocolate Glaze",
+  card2P:"For those who believe more is more: glossy chocolate glaze and chips on top of the artisanal truffle panettone. It's the first one to vanish from the table.",
+  card3Tag:"Made to order",card3H3:"Artisanal Cakes & Sweets",
+  card3P:"Birthday, party, or just craving something beautiful and sweet? Nicky creates artisanal cakes and sweets made to order, your way. Tell her the idea — she turns it into dessert.",
+  card3Price:"Ask for prices and availability",card3BtnWa:"Order my artisanal sweets",card3BtnIg:"See inspiration on Instagram",
+  giftAlt:"Magic Bakery truffle panettones gift-wrapped in Christmas cellophane with Santa Claus and a Magic Bakery sticker",
+  giftKicker:"For gifting",giftH2:"Gift-ready, straight from the oven",
+  giftP:"A truly great truffle panettone comes ready to give: each one leaves Magic Bakery wrapped with Christmas care and the house sticker, ready to hand over and bring out a smile. It's the Christmas gift nobody exchanges — it vanishes from the table before the official dessert.",
+  giftTrust1:"✓ Made to order",giftTrust2:"✓ Fresh on delivery day",giftTrust3:"✓ Gift-ready packaging",
+  giftCta:"🎁 Gift with Magic Bakery",
+  stepsKicker:"It's that simple",stepsH2:"How to order",
+  stepsSub:"Online ordering, by appointment only — every sweet is made for you, on your date.",
+  step1H:"You message on WhatsApp",step1P:"Choose the product, quantity and date. Nicky replies with prices, availability and the options for your order.",
+  step2H:"She confirms and bakes",step2P:"Order confirmed, your treats join the batch — handmade, fresh, close to the agreed date.",
+  step3H:"You receive and celebrate",step3P:"Pickup or delivery arranged for Curitiba and the metropolitan region. Then just open, serve and collect the compliments.",
+  revKicker:"Reviews",revH2:"Those who've tried it recommend it",
+  revSub:"Real customers, real orders — and a pattern that repeats: whoever tries it comes back to order again.",
+  stars5:"5 out of 5 stars",stars4:"4 out of 5 stars",
+  rev1Q:"The glaze is truly generous, the kind that drips when you cut it. I bought it for the family Christmas dinner and it was gone the same day. I've already ordered another.",
+  rev1Who:"December 18, 2026 · Truffle Panettone with Chocolate Glaze",
+  rev2Q:"I gave it to my mother as a gift and she called me right away raving about it. Light dough, lots of chocolate and beautiful packaging. It became a tradition at our house.",
+  rev2Who:"December 15, 2026 · Truffle Panettone with Chocolate Chips",
+  rev3Q:"I ordered my daughter's birthday cake and it was perfect: beautiful on the outside and delicious on the inside. Nicole takes care of every detail.",
+  rev3Who:"December 10, 2026 · Custom birthday cake",
+  rev4Q:"I'm picky about truffle panettone and this one won me over. You can taste it's artisanal, nothing like the store-bought kind. I only wish I had ordered two.",
+  rev4Who:"December 5, 2026 · Truffle Panettone with Chocolate Chips",
+  rev5Q:"The sweets at my daughter's party were the first to run out. Everyone asked where they were from. Super attentive service from start to finish.",
+  rev5Who:"November 28, 2026 · Custom party sweets",
+  aboutAlt:"Artisanal Magic Bakery truffle panettones with chocolate glaze, in a professional photo",
+  aboutKicker:"Who makes it",aboutH2:"Magic Confectionery, by Nicole Müller",
+  aboutP1:"I'm Nicky — trained in Gastronomy, a confectioner, painter and professional makeup artist. Passionate about colors, details and expressions, I turn feelings into art: at Magic Bakery, that care becomes dessert. Every order is artisanal, made by me with attention to every detail, to make special moments last forever. I choose every ingredient with care, I follow a rigorous hygiene standard and I put lots of love into everything that comes out of my kitchen. And I'm so confident in what I make that, if you don't fall in love at first bite, I'll refund your money with no hassle.",
+  aboutP2:"<strong class='strong-brown'>📍 Curitiba & metropolitan region</strong> · Online ordering · By appointment only · Orders open",
+  chip1:"📸 @magiiic_bakery — the bakery",chip2:"💛 @niiicky01 — Nicole",
+  igKicker:"Straight from Instagram",igH2:"Follow the batches",
+  igSub:"Behind the scenes, updates and batches coming out of the oven — all on the bakery's profile.",
+  gal1Alt:"Magic Bakery truffle panettone with chocolate chips",
+  gal2Alt:"Magic Bakery truffle panettone with chocolate glaze",
+  gal3Alt:"Gift-wrapped Magic Bakery truffle panettones",
+  faqKicker:"FAQ",faqH2:"Before you order",
+  faqSub:"The essentials, no fuss — and Nicky will confirm the rest with you when you message her.",
+  faq1Q:"How far in advance should I order?",
+  faq1P:"Production is artisanal and batches are limited, so it pays to reach out as early as possible to secure your date. <a href='https://wa.me/554195930627?text=Hi%2C%20Nicky!%20I%27d%20like%20to%20check%20Magic%20Bakery%27s%20order%20schedule' target='_blank' rel='noopener noreferrer'>Message us on WhatsApp</a> and Nicky will confirm availability with you.",
+  faq2Q:"Do you deliver to my area?",
+  faq2P:"We serve Curitiba and the metropolitan region. Pickup or delivery is arranged during the service, whichever works best for you.",
+  faq3Q:"How do I pay?",
+  faq3P:"Payment methods are arranged and confirmed on WhatsApp when you place your order.",
+  faq4Q:"Do you have anything ready to go, or is everything made to order?",
+  faq4P:"Everything is made to order, with online service and by appointment only — that's how every sweet comes out fresh, made especially for you.",
+  finalScript:"Get yours",finalH2:"The Christmas schedule fills up fast 🎄",
+  finalP:"Batches are artisanal and limited. Message now, check prices and availability and reserve your truffle panettone — then just wait for the magic to reach your table.",
+  finalBtnWa:"💬 Place an order on WhatsApp",finalBtnIg:"📸 Order on Instagram",
+  footCol1:"<strong class='strong-brown'>Magic Bakery</strong> — Magic Confectionery by Nicole Müller<br/>Curitiba & metropolitan region · Orders open · By appointment only",
+  footEmail:"Email:",footAlso:"Also follow:",
+  creditsBy:"Website by <strong>Hamilton Junior</strong>",
+  rights:"© 2026 All rights reserved",
+  greeting:"Merry Christmas and a Happy New Year",
+  verse:"“Commit to the Lord whatever you do, and he will establish your plans.” — Proverbs 16:3",
+  stickyBtnWa:"💬 Order on WhatsApp",
+  waGeneric:"https://wa.me/554195930627?text=Hi%2C%20Nicky!%20I%27d%20like%20to%20place%20an%20order%20at%20Magic%20Bakery%20%F0%9F%8E%84",
+  waHero:"https://wa.me/554195930627?text=Hi%2C%20Nicky!%20I%27d%20like%20to%20order%20my%20artisanal%20Truffle%20Panettone%20%F0%9F%8E%84",
+  waCard1:"https://wa.me/554195930627?text=Hi%2C%20Nicky!%20I%27d%20like%20the%20Truffle%20Panettone%20with%20Chocolate%20Chips.%20Could%20you%20send%20me%20prices%20and%20availability%3F",
+  waCard2:"https://wa.me/554195930627?text=Hi%2C%20Nicky!%20I%27d%20like%20the%20Truffle%20Panettone%20with%20Chocolate%20Glaze.%20Could%20you%20send%20me%20prices%20and%20availability%3F",
+  waCard3:"https://wa.me/554195930627?text=Hi%2C%20Nicky!%20I%27d%20like%20to%20order%20artisanal%20cakes%2Fsweets.%20Can%20you%20help%20me%3F",
+  waGift:"https://wa.me/554195930627?text=Hi%2C%20Nicky!%20I%27d%20like%20a%20Magic%20Bakery%20Truffle%20Panettone%20as%20a%20gift%20%F0%9F%8E%81",
+  waSticky:"https://wa.me/554195930627?text=Hi%2C%20Nicky!%20I%27d%20like%20to%20order%20my%20Truffle%20Panettone%20%F0%9F%8E%84"
+ };
+ // Translatable content kinds: [markup attribute, swap target].
+ var KINDS=[["data-i18n","html"],["data-i18n-aria","aria-label"],["data-i18n-title","title"],["data-i18n-alt","alt"],["data-i18n-href","href"],["data-i18n-content","content"]];
+ // HTML_KEYS: the ONLY keys applied via innerHTML, because they carry
+ // the author's intentional markup (the hero title's <em>, the <strong>
+ // and <br/> in the footer and About, and the WhatsApp link inside the
+ // FAQ). Every other text key goes through textContent: even if a
+ // translation one day contains "<" or "&", it shows as text and never
+ // becomes markup. Security invariant: this dictionary is 100%
+ // hand-written in this file — never populate it with external data
+ // (URL, spreadsheet, API or user input) without escaping it first.
+ var HTML_KEYS={heroH1:1,aboutP2:1,faq1P:1,footCol1:1,creditsBy:1};
+ var entries=[];
+ // Captures the original Portuguese of each marked element (once, on
+ // load) — that content is what comes back when the language returns
+ // to PT-BR. Plain-text keys capture textContent; HTML_KEYS capture
+ // innerHTML.
+ KINDS.forEach(function(k){
+   document.querySelectorAll("["+k[0]+"]").forEach(function(el){
+     var key=el.getAttribute(k[0]);
+     entries.push({el:el,kind:k[1],key:key,pt:k[1]==="html"?((el.tagName==="TITLE"||!HTML_KEYS[key])?el.textContent:el.innerHTML):el.getAttribute(k[1])});
+   });
+ });
+ function applyEntry(e,en){
+   var v=en?EN[e.key]:e.pt;
+   if(v==null)return; // key without a translation: keep the Portuguese
+   if(e.kind==="html"){if(e.el.tagName==="TITLE"||!HTML_KEYS[e.key])e.el.textContent=v;else e.el.innerHTML=v;}
+   else e.el.setAttribute(e.kind,v);
+ }
+ var btn=document.getElementById("btnLang"),code=document.getElementById("langCode"),lang="pt";
+ if(btn)btn.addEventListener("click",function(){
+   lang=lang==="pt"?"en":"pt";
+   var en=lang==="en";
+   entries.forEach(function(e){applyEntry(e,en);});
+   document.documentElement.setAttribute("lang",en?"en":"pt-BR");
+   code.textContent=en?"EN":"PT-BR";
+   btn.setAttribute("aria-pressed",en);
+   btn.setAttribute("aria-label",en?"Mudar a página para português":"Traduzir a página para o inglês");
+   btn.setAttribute("title",en?"Voltar para o português":"Traduzir para o inglês");
+ });
+})();
+</script>
+</body>
+</html>
