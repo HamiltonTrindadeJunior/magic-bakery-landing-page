@@ -1,0 +1,24 @@
+# OS files
+.DS_Store
+Thumbs.db
+
+# Editor files
+.vscode/
+.idea/
+
+# Muse Space build internals (not part of the site)
+.space-build/
+.space-build-*/
+.harness/
+audits/
+space.json
+
+
+
+
+
+
+
+
+
+
