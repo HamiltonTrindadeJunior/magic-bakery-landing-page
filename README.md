@@ -2,7 +2,7 @@
 
 A single-page marketing site for **Magic Bakery**, an artisan bakery run by pastry chef **Nicole Müller** (Gastronomy graduate) in Curitiba, Brazil — handmade panettones, custom cakes and sweets made to order.
 
-**[View the live demo](https://muse.ai/s/magic-bakery-landing-page-hxh7lxdoxhlxaxcxl/edGydDVsYIL9W9RTwmnwDeWUP9-XHYsZ9lkVu4RdrYQ)**
+**[View the live demo](https://hamiltontrindadejunior.github.io/magic-bakery-landing-page/)**
 
 ## Features
 
