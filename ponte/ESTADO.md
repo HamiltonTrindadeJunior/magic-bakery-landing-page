@@ -2,11 +2,11 @@
 
 - **Projeto:** Magic Bakery (`magic-bakery-landing-page`)
 - **Missão atual:** favicon-emoji — ver `ponte/PLANO.md` e `ponte/MISSAO.md`
-- **Status:** executado pelo Antigravity (2026-12-23); aguardando revisão da Kiki (`ponte/REVISAO.md`)
+- **Status:** CONCLUÍDA (2026-12-23) — revisão da Kiki: APROVAR (`ponte/REVISAO.md`); merge na `main` aprovado por Hamilton e publicado; favicon 🍰 confirmado no ar em https://magicbakery.com.br pela Kiki
 - **Branch da missão:** `missao/favicon-emoji` (criada a partir da `main` em `13712d1`)
 - **Base (main):** commit `13712d1` (`docs: ativa a ponte Kiki-Antigravity e a missão favicon-emoji`; anterior: `8201793`)
 - **Orchestrator (missões de ponte):** planejador Gemini Carbon (Medium) · executor Gemini Helium (Medium) — atualizado pela Kiki em `ddb9b3f` na `main` (esta sessão rodou em Helium xHigh antes desse commit)
-- **Próxima ação:** Kiki revisar diff e testes da branch `missao/favicon-emoji` e preencher `ponte/REVISAO.md`. Dono: Kiki (Hamilton leva o aviso)
+- **Próxima ação:** nenhuma — missão encerrada. Branch `missao/favicon-emoji` mantida no repo como histórico da primeira missão da ponte.
 - **Último commit de código:** `5c00365` (`feat: favicon de emoji 🍰 na aba`) — atualizado junto ao commit `docs:` deste `ESTADO.md`
 - **Testes:**
   - Diff byte-a-byte (`index.html` vs `13712d1`): exatamente 1 linha alterada (linha 30), LF preservado (`LF=1839`, `CRLF=0`, `139305` → `139503` bytes), zero arquivos de imagem novos.
