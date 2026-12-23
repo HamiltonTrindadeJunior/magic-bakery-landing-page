@@ -24,7 +24,7 @@ Mudança neste protocolo: Kiki propõe, Hamilton aprova, Kiki registra.
 - Execução local na IDE/PC do Hamilton: código, terminal, build, debug na máquina real.
 - Testa de verdade no ambiente dele (hardware, SO, rede, arquivos locais).
 - Gemini como segundo modelo: segunda opinião, confronto de conclusões, verificação em família diferente da produtora quando couber.
-- **Orchestrator — configuração fixa (Hamilton, 2026-12-23):** planejador = **Gemini Carbon (High)**; executor = **Gemini Helium (Extra High / xHigh)**. Ajuste no app: Settings → Models → Orchestrator Settings.
+- **Orchestrator — configuração fixa (Hamilton, 2026-12-23):** em missões de ponte, planejador = **Gemini Carbon (Medium)**; executor = **Gemini Helium (Medium)**. Ajuste no app: Settings → Models → Orchestrator Settings.
 - Atualiza `ESTADO.md` com o que fez, o que testou e o resultado; commita na branch da missão.
 
 ### Hamilton
