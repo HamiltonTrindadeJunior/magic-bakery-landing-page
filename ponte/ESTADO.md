@@ -5,7 +5,7 @@
 - **Status:** executado pelo Antigravity (2026-12-23); aguardando revisão da Kiki (`ponte/REVISAO.md`)
 - **Branch da missão:** `missao/favicon-emoji` (criada a partir da `main` em `13712d1`)
 - **Base (main):** commit `13712d1` (`docs: ativa a ponte Kiki-Antigravity e a missão favicon-emoji`; anterior: `8201793`)
-- **Orchestrator:** configuração fixa planejador Gemini Carbon (High) · executor Gemini Helium (xHigh)
+- **Orchestrator (missões de ponte):** planejador Gemini Carbon (Medium) · executor Gemini Helium (Medium) — atualizado pela Kiki em `ddb9b3f` na `main` (esta sessão rodou em Helium xHigh antes desse commit)
 - **Próxima ação:** Kiki revisar diff e testes da branch `missao/favicon-emoji` e preencher `ponte/REVISAO.md`. Dono: Kiki (Hamilton leva o aviso)
 - **Último commit de código:** `5c00365` (`feat: favicon de emoji 🍰 na aba`) — atualizado junto ao commit `docs:` deste `ESTADO.md`
 - **Testes:**
@@ -38,3 +38,10 @@
   Proposta: Kiki avaliar se cabe registrar algo sobre fluxo de aprovação nas normas.
   Dono da decisão: Kiki / Hamilton
   Status: aberto (informativo)
+- [2026-12-23] Tipo: divergência (norma atualizada na `main` durante a execução)
+  O que: Enquanto esta missão rodava a partir de `13712d1`, entrou o commit `ddb9b3f` na `main` (Kiki) alterando `Orchestrator` em `ponte/ESTADO.md` e `ponte/PROTOCOLO-PONTE.md` de `Carbon (High) / Helium (xHigh)` para `Carbon (Medium) / Helium (Medium)`.
+  Fonte/evidência: `gh api .../commits/ddb9b3f` (2026-12-23T16:23:32Z).
+  Impacto: branch `missao/favicon-emoji` está `behind_by=1` em relação à `main` (possível conflito trivial na linha de Orchestrator de `ponte/ESTADO.md` ao fazer merge). Regra local `muse-kiki/rules/AGENTS.md` no PC ainda cita `High/xHigh` aguardando confirmação do Hamilton.
+  Proposta: sem rebase/merge automático nesta branch; atualizar `muse-kiki/rules/AGENTS.md` após aval do Hamilton e resolver o conflito trivial de `ESTADO.md` no merge.
+  Dono da decisão: Hamilton / Kiki
+  Status: aberto
