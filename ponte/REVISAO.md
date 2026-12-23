@@ -1,57 +1,30 @@
-# Revisão da Kiki — retorno do Antigravity
+# REVISAO — Missão favicon-emoji
 
-> A Kiki revisa o que foi commitado, não o que foi prometido.
-> Enquadramento adversarial: assumir que há defeitos e apontar cada um.
-> Veredito é aprovar ou corrigir — sem meio-termo vago.
+- **Revisora:** Kiki, 2026-12-23
+- **Branch revisada:** `missao/favicon-emoji` (commits `5c00365`..`80200cb`)
+- **Veredito: APROVAR**
 
-**Missão:** _nome_
-**Data da revisão:** AAAA-MM-DD
-**Branch revisada:** `missao/<slug>`
-**Commits revisados:** `<hash>` … `<hash>`
-**Referências:** `PLANO.md`, `MISSAO.md`, `ESTADO.md` (versões commitadas)
+## Checagens independentes da Kiki
+- Diff `main...branch`: apenas `index.html` (1 linha) e `ponte/ESTADO.md` alterados. ✓
+- A linha nova decodifica exatamente para `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y=".9em" font-size="90">🍰</text></svg>` — idêntica ao pedido da `MISSAO.md`. ✓
+- Nenhum arquivo de imagem novo; nenhum outro trecho do `index.html` tocado. ✓
+- `ESTADO.md` registra execução, testes e divergências com fontes. ✓
 
-## Diff conferido
+## Testes do Antigravity (conferidos contra o ESTADO.md)
+Diff byte-a-byte (só a linha 30, LF preservado); XML do SVG válido; Chrome headless: HTTP 200, 0 erros JS, 0 requisições a `/favicon.ico`; favicon renderizado nítido em 16/32/64/128 px (fundo claro e escuro); webview 22/22 requisições OK.
+**Não testado (risco baixo, aceito):** tab strip nativa do Chrome desktop em janela aberta, Firefox/Safari e o deploy pós-merge — a confirmação final é visual, no site no ar, depois do merge.
 
-- **Arquivos alterados:** _lista, com o que mudou em cada um em uma linha_
-- **Mudança fora do escopo?** não | sim: _o quê, e se é aceitável ou defeito_
-- **Segredos no diff?** nenhum (só placeholders `${VAR}`) | encontrado: _parar, avisar Hamilton, não reproduzir o valor_
+## Critérios de aceite (PLANO.md)
+- [x] 🍰 no lugar do globo genérico (teste local registrado)
+- [x] Diff do `index.html` somente na linha do favicon
+- [x] Nenhum arquivo novo de imagem
+- [x] Página carregando sem erro (registrado)
+- [x] `ESTADO.md` atualizado com testes e resultado
 
-## Critérios de aceite (do PLANO.md)
+## Observações
+- A sessão do AG rodou em Helium xHigh porque a correção pra Medium (`ddb9b3f`) chegou durante a execução; a norma está sincronizada pra próxima missão. Sem impacto nesta entrega.
+- O conflito de merge era só em `ponte/ESTADO.md` (as duas pontas editaram o arquivo); resolvido pela Kiki mantendo a versão da branch — a mais atual, já com a norma Medium marcada como resolvida — ao sincronizar a branch com a `main`.
+- Ambiente do AG sem git local (branch/commits via `gh api`) — registrado no `ESTADO.md`; instalar o Git no PC é decisão do Hamilton, sem pressa.
 
-| Critério | Sim/Não | Evidência |
-|---|---|---|
-| _critério 1_ | sim / não | _teste, arquivo, saída_ |
-| _critério 2_ | sim / não | _teste, arquivo, saída_ |
-
-## Testes
-
-- **Registrados pelo Antigravity no ESTADO.md:** _resumo fiel_
-- **Refeitos/conferidos pela Kiki:** _quais, como, resultado — ou por que não deu para refazer (ambiente local dele) e o que foi conferido no lugar_
-- **Não testado:** _o que ficou sem teste, declarado honestamente_
-
-## Defeitos encontrados
-
-_Listar todos, do mais grave ao menor. Sem defeitos: escrever "nenhum" e o que foi procurado._
-
-1. **[grave | médio | leve]** _defeito — onde (arquivo/linha ou comportamento), evidência, impacto_
-   Correção esperada (checagem sim/não): _como saber que corrigiu_
-
-## Divergências
-
-- _divergência com plano/missão e como foi resolvida (fonte) ou sinalizada como incerteza; ou "nenhuma"_
-
-## Veredito
-
-- [ ] **Aprovar** — pronto para o Hamilton decidir merge/publicação.
-- [ ] **Corrigir** — volta ao Antigravity com a lista de defeitos acima; nova rodada só confere as checagens sim/não de cada correção, mais regressão do que já passava.
-
-**Decisão do Hamilton:** _aprovado | corrigir | outra — registrada em AAAA-MM-DD_
-
-## Mecânica desta revisão
-
-- **Passos:** _resumo do que foi feito_
-- **Agentes/papéis:** _produtor, verificador independente, revisão da Kiki_
-- **LLMs usadas:** _nomeadas uma a uma; se nenhuma externa, declarar "nenhuma LLM externa" junto das internas_
-- **Tokens/custos:** _valores quando mensuráveis; senão, declarar que não são mensuráveis aqui_
-- **Esforço:** _baixo | médio | alto, e por quê_
-- **Verificação:** _quem verificou o quê, contra qual fonte, resultado_
+## Próximo passo
+Hamilton aprovar → merge de `missao/favicon-emoji` na `main` → GitHub Pages publica → conferir https://magicbakery.com.br (aba com 🍰; talvez precise de Ctrl+F5 por causa do cache do favicon).
