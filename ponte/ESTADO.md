@@ -41,7 +41,7 @@
 - [2026-12-23] Tipo: divergência (norma atualizada na `main` durante a execução)
   O que: Enquanto esta missão rodava a partir de `13712d1`, entrou o commit `ddb9b3f` na `main` (Kiki) alterando `Orchestrator` em `ponte/ESTADO.md` e `ponte/PROTOCOLO-PONTE.md` de `Carbon (High) / Helium (xHigh)` para `Carbon (Medium) / Helium (Medium)`.
   Fonte/evidência: `gh api .../commits/ddb9b3f` (2026-12-23T16:23:32Z).
-  Impacto: branch `missao/favicon-emoji` está `behind_by=1` em relação à `main` (possível conflito trivial na linha de Orchestrator de `ponte/ESTADO.md` ao fazer merge). Regra local `muse-kiki/rules/AGENTS.md` no PC ainda cita `High/xHigh` aguardando confirmação do Hamilton.
-  Proposta: sem rebase/merge automático nesta branch; atualizar `muse-kiki/rules/AGENTS.md` após aval do Hamilton e resolver o conflito trivial de `ESTADO.md` no merge.
+  Impacto: branch `missao/favicon-emoji` está `behind_by=1` em relação à `main` (possível conflito trivial na linha de Orchestrator de `ponte/ESTADO.md` ao fazer merge). Regra local `muse-kiki/rules/AGENTS.md` no PC já atualizada para `Carbon (Medium) / Helium (Medium)` com aval do Hamilton (2026-12-23).
+  Proposta: sem rebase/merge automático nesta branch; resolver o conflito trivial de `ESTADO.md` no merge.
   Dono da decisão: Hamilton / Kiki
-  Status: aberto
+  Status: resolvido (norma local sincronizada com `ddb9b3f`)
