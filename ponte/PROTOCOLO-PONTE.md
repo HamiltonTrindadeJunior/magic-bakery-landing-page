@@ -51,6 +51,7 @@ Mudança neste protocolo: Kiki propõe, Hamilton aprova, Kiki registra.
 - **Divergência:** resolve-se por fonte; sem fonte que decida, sinaliza-se como incerteza. Nunca entregar incerteza como certeza, nunca improvisar desvio do plano.
 - **Relatório de mecânica só em missão multiagente/complexa ou quando Hamilton pedir:** passos executados, agentes/papéis usados, LLMs nomeadas uma a uma (incluindo "nenhuma LLM externa" quando for o caso, junto das internas), tokens/custos quando mensuráveis ou declaração honesta de que não são, esforço aplicado e resultado da verificação.
 - **Roteamento e economia de tokens (foco principal, 2026-12-23):** subtarefas de produção vão primeiro pras LLMs da cadeia de economia (via MCP/conectores); qualidade é o piso — entre rotas que entregam o suficiente, vence a mais econômica; Wonder só onde a rota barata faz pior de verdade.
+- **Passagem de bastão com prompt pronto (regra de Hamilton, 2026-12-23):** quem termina uma tarefa em missão de ponte entrega ao Hamilton um prompt pronto pra repassar à outra IA, contendo (1) o que foi feito (resumo curto, com commits/arquivos) e (2) o que a outra IA deve fazer ou receber em seguida. Vale pros dois lados (Kiki→AG e AG→Kiki). O Hamilton é o mensageiro: ele não monta prompt, só repassa.
 - **Nada irreversível sem aval do Hamilton:** publicar, enviar mensagem/e-mail, comprar, apagar, mexer em conta/assinatura, dar merge em produção.
 
 ## 5. Sincronização do pacote (normas, memória, skills, agentes, MCP)
