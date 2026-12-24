@@ -654,3 +654,17 @@ Aplicada **somente** na branch **`missao/melhorias-premium`** do repositório of
 - **`verify-build.mjs`:** `69/69` assets OK, `232/232` chaves HTML (`PT=117 EN=117 ES=117`, `diffEN=[]`, `diffES=[]`), `0` violações WhatsApp, `3/3` avaliações, tema de Natal mantido.
 - **Suíte adversarial (`recheck-1924ec8-dyn.mjs`):** **`errs: []`**, **`warns: []`**, **`httpErrs: []`** (`cepABWinner`, `afterClearSend`, `chatComplete`, `midChatCheck`, `chatRace220`, `5/5 handNotes`, `cnt`, `clampLeft/Right`, `lb`, `storyBackdropFocus`, `mob360` — todos aprovados).
 - **Commit na branch `missao/melhorias-premium`:** registrado no log da entrega abaixo (pai `1924ec8`, sem merge).
+
+---
+
+## 23. Blindagem Defensiva do Carrinho (`mb-cart-v1`, 2026-12-24)
+
+Aplicada **somente** na branch **`missao/melhorias-premium`** (`app.min.js?v=30a557af`, `sw.js` `mb-30a557af`). **`main` (`a8e3f8e`)** e **`magic-bakery-preview` (`b26c982`)** **intocados**. Nenhum merge realizado.
+
+- **Alteração (`assets/app.js`):** validação defensiva ao hidratar `mb-cart-v1` — filtra apenas itens com `key` string não-vazia, `name` string/objeto válido, `priceBRL` número finito `>= 0` e `qty` número finito `> 0` (arredondado com `Math.floor` e mínimo `1`), regravando o `localStorage` limpo se descartar algum item.
+- **Testes (Chrome headless em `127.0.0.1:8787`, `errs: []`):**
+  - Item incompleto `[{ key: 'bad', name: 'X' }]` → carrinho vazio (`R$ 0,00`), `localStorage` limpo para `"[]"`.
+  - Mix de `null`, `priceBRL: -5`, `qty: 0`, `priceBRL: '10'` + item válido (`priceBRL: 85, qty: 2.7`) → manteve apenas `1` linha (`qty: 2`, `R$ 170,00`, `storedLen: 1`).
+  - JSON corrompido `{BAD` → `R$ 0,00`, `hasNaN: false`.
+- **`verify-build.mjs`:** `69/69` assets OK, `232/232` chaves HTML (`PT=117 EN=117 ES=117`, `diffEN=[]`, `diffES=[]`), `0` violações WhatsApp, `3/3` avaliações, tema de Natal mantido.
+- **Commit na branch `missao/melhorias-premium`:** registrado no log da entrega abaixo (pai `20b0cbd`, sem merge).

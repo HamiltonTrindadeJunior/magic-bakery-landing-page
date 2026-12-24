@@ -369,7 +369,24 @@
     var rawCart = localStorage.getItem('mb-cart-v1');
     if (rawCart) {
       var parsed = JSON.parse(rawCart);
-      if (Array.isArray(parsed)) cart = parsed;
+      if (Array.isArray(parsed)) {
+        cart = parsed.filter(function (it) {
+          return it && typeof it === 'object'
+            && typeof it.key === 'string' && it.key.length > 0
+            && (typeof it.name === 'string' || (it.name && typeof it.name === 'object'))
+            && typeof it.priceBRL === 'number' && isFinite(it.priceBRL) && it.priceBRL >= 0
+            && typeof it.qty === 'number' && isFinite(it.qty) && it.qty > 0;
+        }).map(function (it) {
+          return {
+            key: it.key,
+            name: it.name,
+            meta: (typeof it.meta === 'string' || (it.meta && typeof it.meta === 'object')) ? it.meta : '',
+            priceBRL: it.priceBRL,
+            qty: Math.max(1, Math.floor(it.qty))
+          };
+        });
+        if (cart.length !== parsed.length) saveCart();
+      }
     }
   } catch (e) {}
 
