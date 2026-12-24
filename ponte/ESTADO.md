@@ -668,3 +668,24 @@ Aplicada **somente** na branch **`missao/melhorias-premium`** (`app.min.js?v=30a
   - JSON corrompido `{BAD` → `R$ 0,00`, `hasNaN: false`.
 - **`verify-build.mjs`:** `69/69` assets OK, `232/232` chaves HTML (`PT=117 EN=117 ES=117`, `diffEN=[]`, `diffES=[]`), `0` violações WhatsApp, `3/3` avaliações, tema de Natal mantido.
 - **Commit na branch `missao/melhorias-premium`:** registrado no log da entrega abaixo (pai `20b0cbd`, sem merge).
+
+---
+
+## 24. Etapa Final — Merge na `main` + Deploy + Limpeza (2026-12-24)
+
+Merge aprovado por Nicole e Hamilton. **Nenhuma configuração do repositório foi alterada** (`cname`, `CNAME` e `Enforce HTTPS` mantidos).
+
+- **Merge na `main` oficial (`HamiltonTrindadeJunior/magic-bakery-landing-page`):**
+  - **SHA do merge:** **`a81cb3a`** (`a81cb3a23260635a7ff7fd5afe88b80e9764f5fa`)
+  - **Pais:** `a8e3f8e` (`main` anterior) + `33a4ef2` (`missao/melhorias-premium`, `6` commits à frente, `0` atrás — merge limpo sem conflito).
+  - **Deploy GitHub Pages:** run `51519910371` → `completed / success` (`branch=main`, `cname=magicbakery.com.br`, `https_enforced=True`, `status=built`).
+- **Smoke test ao vivo em `https://magicbakery.com.br/` (`live-smoke-official.mjs` + `verify-live-qr.mjs`):**
+  - Apex `https://magicbakery.com.br/`: **`HTTP 200`**, servindo **`assets/app.min.js?v=30a557af`** (`htmlLen: 132209`).
+  - `https://www.magicbakery.com.br/`: **`HTTP 301`** → `https://magicbakery.com.br/`.
+  - Console e rede: `consoleErrs: []`, `httpErrs: []`.
+  - Contador: **`30+`**.
+  - Idiomas e preço (`panetone-gotas`): PT (`pt-BR` / `BR`) `"A partir de R$ 85"` → EN (`en` / `EN`) `"From US$ 15"` → ES (`es` / `ES`) `"Desde US$ 15"`.
+  - QR Code oficial: `qr-instagram.svg` `HTTP 200` (`1540` bytes) e `qr-instagram.png` `HTTP 200` (`600×600`, decodificado → **`https://www.instagram.com/magiiic_bakery`**).
+- **Limpeza pós-smoke test:**
+  - Branch `missao/melhorias-premium`: **APAGADA** (`DELETE ... git/refs/heads/missao/melhorias-premium`, `exit=0`).
+  - Repo `HamiltonTrindadeJunior/magic-bakery-preview`: **PENDENTE (ação manual do Hamilton)** — a API retornou **`HTTP 403`** porque o token atual do `gh` não possui o escopo `delete_repo` (tem `'gist', 'read:org', 'repo', 'workflow'`). Para concluir: apagar em `https://github.com/HamiltonTrindadeJunior/magic-bakery-preview/settings` (Danger Zone → Delete this repository) ou rodar `gh auth refresh -h github.com -s delete_repo`.
