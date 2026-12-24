@@ -5,7 +5,7 @@
 - **Status:** CONCLUÍDA (2026-12-23) — revisão da Kiki: APROVAR (`ponte/REVISAO.md`); merge na `main` aprovado por Hamilton e publicado; favicon 🍰 confirmado no ar em https://magicbakery.com.br pela Kiki
 - **Branch da missão:** `missao/favicon-emoji` (criada a partir da `main` em `13712d1`)
 - **Base (main):** commit `13712d1` (`docs: ativa a ponte Kiki-Antigravity e a missão favicon-emoji`; anterior: `8201793`)
-- **Orchestrator (missões de ponte):** planejador Gemini Carbon (Medium) · executor Gemini Helium (Medium) — atualizado pela Kiki em `ddb9b3f` na `main` (esta sessão rodou em Helium xHigh antes desse commit)
+- **Orchestrator (missões de ponte):** planejador Gemini Neon (High) · executor Gemini Helium (High) — configuração fixa atual (ver `ponte/PROTOCOLO-PONTE.md`)
 - **Próxima ação:** nenhuma — missão encerrada. Branch `missao/favicon-emoji` mantida no repo como histórico da primeira missão da ponte.
 - **Último commit de código:** `5c00365` (`feat: favicon de emoji 🍰 na aba`) — atualizado junto ao commit `docs:` deste `ESTADO.md`
 - **Testes:**
@@ -39,9 +39,9 @@
   Dono da decisão: Kiki / Hamilton
   Status: aberto (informativo)
 - [2026-12-23] Tipo: divergência (norma atualizada na `main` durante a execução)
-  O que: Enquanto esta missão rodava a partir de `13712d1`, entrou o commit `ddb9b3f` na `main` (Kiki) alterando `Orchestrator` em `ponte/ESTADO.md` e `ponte/PROTOCOLO-PONTE.md` de `Carbon (High) / Helium (xHigh)` para `Carbon (Medium) / Helium (Medium)`.
+  O que: Enquanto esta missão rodava a partir de `13712d1`, entrou o commit `ddb9b3f` na `main` (Kiki) alterando a linha de `Orchestrator` em `ponte/ESTADO.md` e `ponte/PROTOCOLO-PONTE.md` (ajuste de modelos/esforço da configuração da ponte).
   Fonte/evidência: `gh api .../commits/ddb9b3f` (2026-12-23T16:23:32Z).
-  Impacto: branch `missao/favicon-emoji` está `behind_by=1` em relação à `main` (possível conflito trivial na linha de Orchestrator de `ponte/ESTADO.md` ao fazer merge). Regra local `muse-kiki/rules/AGENTS.md` no PC já atualizada para `Carbon (Medium) / Helium (Medium)` com aval do Hamilton (2026-12-23).
+  Impacto: branch `missao/favicon-emoji` está `behind_by=1` em relação à `main` (possível conflito trivial na linha de Orchestrator de `ponte/ESTADO.md` ao fazer merge). Regra local `muse-kiki/rules/AGENTS.md` no PC já atualizada para a nova configuração com aval do Hamilton (2026-12-23).
   Proposta: sem rebase/merge automático nesta branch; resolver o conflito trivial de `ESTADO.md` no merge.
   Dono da decisão: Hamilton / Kiki
   Status: resolvido (norma local sincronizada com `ddb9b3f`)

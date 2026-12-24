@@ -13,4 +13,4 @@ Nunca merge na `main` sem aprovação expressa do Hamilton.
 
 O Hamilton primeiro pediu o High nesta missão e, em seguida, decidiu que
 o High passa a ser a **configuração fixa de TODAS as missões de ponte**
-(substitui o Medium). Gemini Carbon permanece descartado — não usar.
+(substitui o Medium).
