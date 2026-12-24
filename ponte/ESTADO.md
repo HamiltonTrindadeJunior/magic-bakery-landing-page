@@ -575,3 +575,38 @@ Publicado **somente** na prévia temporária `magic-bakery-preview` (commit **`b
 - **N2 corrigido (`ordCopyFail`):** adicionada chave PT/EN/ES em `assets/data.js` e atualizados `.catch` e `else` de `#btnCopyOrder` em `assets/app.js`. **Teste ao vivo:** PT `"Não foi possível copiar automaticamente — selecione e copie manualmente."` · EN `"Could not copy automatically — please select and copy manually."` · ES `"No se pudo copiar automáticamente — selecciona y copia manualmente."`.
 - **`verify-build.mjs`:** `69/69` assets OK, `232/232` chaves HTML (`PT=117 EN=117 ES=117`, `diffEN=[]`, `diffES=[]`), `0` violações WhatsApp, `3/3` avaliações, tema de Natal mantido.
 - **Status final:** **`0` defeitos pendentes.**
+
+---
+
+## 19. Promoção — Etapa 1: Branch `missao/melhorias-premium` (2026-12-24)
+
+Build final da prévia (`b26c982`, `app.min.js?v=6bd477fc`, `sw.js` `mb-6bd477fc`) promovida para a branch **`missao/melhorias-premium`** no repositório oficial **`HamiltonTrindadeJunior/magic-bakery-landing-page`**. **Nenhum merge na `main` realizado.**
+
+- **Branch criada:** **`missao/melhorias-premium`** (a partir de `main` `a8e3f8e`)
+- **Commit 1 (site completo, 115 arquivos idênticos ao `b26c982`):** **`b103a6e`** (`b103a6e06328888586e1bc48613ddd5d16849051`)
+- **Commit 2 (docs da ponte + configurador 3D arquivado em `ponte/arquivado/configurador-3d/`):** **`5bcf657`** (`5bcf657834ffdd12d2ea87f8d30f5066b0834755`)
+- **Link de compare:** https://github.com/HamiltonTrindadeJunior/magic-bakery-landing-page/compare/main...missao/melhorias-premium
+- **Diff vs. prévia `b26c982`:** **`0` diferenças** nos `115/115` arquivos do site (validado por SHA-1 exato de cada blob Git).
+- **Diferenças intencionais (arquivos oficiais preservados/adicionados — 16):** `.gitignore`, **`CNAME`** (`magicbakery.com.br`), `LICENSE`, `README.md` (oficial, não o README temporário da prévia), e `ponte/` (documentos existentes da ponte + `ponte/ESTADO.md` + `ponte/arquivado/configurador-3d/*`).
+- **`verify-build.mjs`:** `69/69` assets OK, `232/232` chaves HTML (`PT=117 EN=117 ES=117`, `diffEN=[]`, `diffES=[]`), `0` violações WhatsApp, `3/3` avaliações, tema de Natal mantido.
+- **Confirmação de não-impacto:**
+  - `main` oficial: **`a8e3f8e5a899ddf2cc72130014dd49bfd3b8e10c`** (intocado).
+  - GitHub Pages oficial: `source.branch = "main"`, `cname = "magicbakery.com.br"`, `status = "built"`.
+  - **`https://magicbakery.com.br/`** pós-push: `HTTP 200 | len=138540 | hasAppMinJs=False` (mesma versão antiga da `main`).
+  - **`magic-bakery-preview`**: mantido vivo e intocado em **`b26c982`** (`HTTP 200`, `hasHash6bd477fc=True`).
+
+---
+
+## 20. Correção na Branch Pós-Promoção (2026-12-24)
+
+Aplicada **somente** na branch **`missao/melhorias-premium`** do repositório oficial `HamiltonTrindadeJunior/magic-bakery-landing-page` (`app.min.js?v=b5cc78de`, `sw.js` `mb-b5cc78de`). **`main` (`a8e3f8e`)** e **`magic-bakery-preview` (`b26c982`)** **intocados**. Nenhum merge realizado. `assets/video-cozinha.mp4` **intocado** (não é defeito, conforme verificado pela Kiki).
+
+| Item | Diagnóstico / Alteração | Evidência de teste (Chrome headless em `127.0.0.1:8787`) |
+|---|---|---|
+| **1) Mensagem de CEP não encontrado** | A chave `ordCepNotFound` **já existia** em `assets/data.js` e já era usada em `assets/app.js:644` (não foi criada `cepNotFound` duplicada/morta). O texto em PT persistia ao trocar para EN/ES porque `#cepResult` não era atualizado em `applyLang()`. **Correção:** (a) textos de `ordCepNotFound` ajustados exatamente ao pedido em EN/ES (`PT` já idêntico); (b) criado rastreamento `lastCepMsg` + `renderLastCepMsg()` chamado dentro de `applyLang()`, re-traduzindo **qualquer** status/erro de CEP e reformatando a taxa (`R$` ↔ `US$`) ao trocar o idioma sem reconsultar. | ✅ **`99999-999`:** PT `"CEP não encontrado. Verifique os números ou combine pelo WhatsApp."` → troca p/ EN sem reconsultar `"Postal code not found. Please check the numbers or arrange it on WhatsApp."` → troca p/ ES sem reconsultar `"Código postal no encontrado. Verifica los números o consúltalo por WhatsApp."` (idem em consulta nova direta em EN e ES).<br>✅ **`123` (curto):** PT / EN / ES atualizados.<br>✅ **`80010-000` (Curitiba):** PT `R$ 12,00` → EN `US$ 2` → ES `US$ 2`. |
+| **2) `"Mostrar seletor de datas"` no orçamento** | **Não é texto do site:** varredura em `index.html`, `assets/*.js` e `assets/*.css` retornou **`0` ocorrências** de `seletor`, `selector` ou `date picker`. Em `#budgetForm`, `#budDate` é um `<input type="date" required>` nativo — `"Mostrar seletor de datas"` é o rótulo interno do botão do Shadow DOM do Chromium (localizado pelo idioma do navegador/SO, igual ao placeholder `dd/mm/aaaa`). **Nenhuma chave morta foi criada.** *(Caso queiram tradução independente do navegador no futuro, seria preciso substituir o input nativo por um seletor JS customizado.)* | ✅ `tag: "INPUT"`, `type: "date"`, `required: true`, `htmlHasSeletor: false`. |
+| **3) `"Limpar pedido"` (`#btnClearOrder`)** | **Bug confirmado:** antes só zerava `cart`. **Correção (`assets/app.js`):** agora também reseta `deliveryInfo`, `pickupMode`/`pickupCheck.checked`, `lastCepMsg = null`, `cepInput.value = ''`, `cepRes.textContent = ''` e `cepRes.className = 'cep-result'`. | ✅ Com erro (`99999-999`): `cepVal: ""`, `cepText: ""`, `cepShow: false`, `cepClass: "cep-result"`, `totDelivery: "—"`; trocar idioma depois **não ressuscita** o erro (`""`).<br>✅ Com CEP válido (`80010-000`) + retirada marcada + item: `pickupChecked: false`, `cepVal: ""`, `cepText: ""`, `totDelivery: "—"`. |
+
+- **`verify-build.mjs`:** `69/69` assets OK, `232/232` chaves HTML (`PT=117 EN=117 ES=117`, `diffEN=[]`, `diffES=[]`), `0` violações WhatsApp, `3/3` avaliações, tema de Natal mantido.
+- **Console / Runtime:** `consoleErrors: []` em ambos os scripts (`verify-branch-fix.mjs` e `verify-branch-fix-valid.mjs`).
+- **Commit na branch `missao/melhorias-premium`:** registrado no log da entrega abaixo (base `5bcf657`, sem merge).

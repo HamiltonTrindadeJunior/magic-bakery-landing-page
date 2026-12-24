@@ -605,7 +605,14 @@
 
   var btnClear = document.getElementById('btnClearOrder');
   if (btnClear) btnClear.addEventListener('click', function () {
-    cart = []; saveCart(); renderCart();
+    cart = []; saveCart();
+    deliveryInfo = { status: 'none', feeBRL: 0, label: '', cep: '' };
+    pickupMode = false;
+    lastCepMsg = null;
+    if (pickupCheck) pickupCheck.checked = false;
+    if (cepInput) cepInput.value = '';
+    if (cepRes) { cepRes.textContent = ''; cepRes.className = 'cep-result'; }
+    renderCart();
   });
 
   /* ---------- CEP Delivery Lookup (ViaCEP public API) ---------- */
@@ -613,6 +620,7 @@
   var cepBtn = document.getElementById('cepBtn');
   var cepRes = document.getElementById('cepResult');
   var pickupCheck = document.getElementById('pickupCheck');
+  var lastCepMsg = null;
 
   if (pickupCheck) {
     pickupCheck.addEventListener('change', function () {
@@ -627,6 +635,17 @@
     cepRes.className = 'cep-result show ' + (ok ? 'ok' : 'err');
   }
 
+  function renderLastCepMsg() {
+    if (!lastCepMsg) return;
+    if (lastCepMsg.type === 'key') {
+      showCepMsg(ui()[lastCepMsg.key] + (lastCepMsg.suffix || ''), lastCepMsg.ok);
+    } else if (lastCepMsg.type === 'okCuritiba') {
+      showCepMsg('✓ ' + ui().ordCepOkCuritiba + ' ' + lastCepMsg.label + ' · ' + fmtMoney(lastCepMsg.feeBRL), true);
+    } else if (lastCepMsg.type === 'okRmc') {
+      showCepMsg('✓ ' + ui().ordCepOkRmc + ' ' + lastCepMsg.label + ' · ' + fmtMoney(lastCepMsg.feeBRL), true);
+    }
+  }
+
   function normalizeStr(s) {
     return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
   }
@@ -634,14 +653,20 @@
   function lookupCep() {
     if (!cepInput) return;
     var digits = cepInput.value.replace(/\D/g, '');
-    if (digits.length !== 8) { showCepMsg(ui().ordCepInvalid, false); return; }
-    showCepMsg(ui().ordCepSearching, true);
+    if (digits.length !== 8) {
+      lastCepMsg = { type: 'key', key: 'ordCepInvalid', ok: false };
+      renderLastCepMsg();
+      return;
+    }
+    lastCepMsg = { type: 'key', key: 'ordCepSearching', ok: true };
+    renderLastCepMsg();
     fetch('https://viacep.com.br/ws/' + digits + '/json/')
       .then(function (r) { return r.json(); })
       .then(function (data) {
         if (!data || data.erro) {
           deliveryInfo = { status: 'err', feeBRL: 0, label: '', cep: digits };
-          showCepMsg(ui().ordCepNotFound, false);
+          lastCepMsg = { type: 'key', key: 'ordCepNotFound', ok: false };
+          renderLastCepMsg();
           renderCart();
           return;
         }
@@ -652,20 +677,24 @@
         if (uf === 'PR' && cityNorm === 'curitiba') {
           var fee = z.neighborhoodFees[bairroNorm] || z.defaultCuritibaFeeBRL;
           deliveryInfo = { status: 'ok', feeBRL: fee, label: (data.bairro || 'Curitiba') + ' - Curitiba/PR (' + data.cep + ')', cep: digits };
-          showCepMsg('✓ ' + ui().ordCepOkCuritiba + ' ' + deliveryInfo.label + ' · ' + fmtMoney(fee), true);
+          lastCepMsg = { type: 'okCuritiba', label: deliveryInfo.label, feeBRL: fee };
+          renderLastCepMsg();
         } else if (uf === 'PR' && z.rmcCities.some(function (c) { return normalizeStr(c) === cityNorm; })) {
           deliveryInfo = { status: 'ok', feeBRL: z.defaultRmcFeeBRL, label: (data.bairro ? data.bairro + ', ' : '') + data.localidade + '/PR (' + data.cep + ')', cep: digits };
-          showCepMsg('✓ ' + ui().ordCepOkRmc + ' ' + deliveryInfo.label + ' · ' + fmtMoney(z.defaultRmcFeeBRL), true);
+          lastCepMsg = { type: 'okRmc', label: deliveryInfo.label, feeBRL: z.defaultRmcFeeBRL };
+          renderLastCepMsg();
         } else {
           deliveryInfo = { status: 'out', feeBRL: 0, label: data.localidade + '/' + uf, cep: digits };
-          showCepMsg(ui().ordCepOut + ' (' + data.localidade + '/' + uf + ')', false);
+          lastCepMsg = { type: 'key', key: 'ordCepOut', suffix: ' (' + data.localidade + '/' + uf + ')', ok: false };
+          renderLastCepMsg();
         }
         if (pickupCheck && pickupCheck.checked) { pickupCheck.checked = false; pickupMode = false; }
         renderCart();
       })
       .catch(function () {
         deliveryInfo = { status: 'err', feeBRL: 0, label: '', cep: digits };
-        showCepMsg(ui().ordCepError, false);
+        lastCepMsg = { type: 'key', key: 'ordCepError', ok: false };
+        renderLastCepMsg();
         renderCart();
       });
   }
@@ -1216,6 +1245,7 @@
     renderProductPrices();
     renderCatalog();
     renderCart();
+    renderLastCepMsg();
     renderCalendar();
     renderStoryRings();
     fillBudgetTypes();
