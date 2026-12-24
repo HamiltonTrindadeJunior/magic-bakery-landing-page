@@ -18,21 +18,20 @@
   /* 28. View Transitions API helper (for language switch & lightbox) */
   function withVT(fn) {
     if (!prefersReduced && typeof document.startViewTransition === 'function') {
-      try { document.startViewTransition(fn); return; } catch (e) {}
+      try {
+        var vt = document.startViewTransition(fn);
+        if (vt && vt.ready && vt.ready.catch) vt.ready.catch(function () {});
+        if (vt && vt.finished && vt.finished.catch) vt.finished.catch(function () {});
+        return;
+      } catch (e) {}
     }
     fn();
   }
   // Wrap language button click subtly via capture phase only if desired (already works cleanly; expose helper globally)
   window.__withViewTransition = withVT;
 
-  // Apply View Transitions smoothly on lightbox open/close & language switch
-  var btnLang = document.getElementById('btnLang');
-  if (btnLang && !btnLang.dataset.vtBound) {
-    btnLang.dataset.vtBound = '1';
-    btnLang.addEventListener('click', function () {
-      setTimeout(syncAdendoLang, 20);
-    });
-  }
+  // Sync hook invoked directly at the end of applyLang() in app.js (no setTimeout race)
+  window.__syncAdendoLang = function () { syncAdendoLang(); };
 
   /* 25. Click-based Order Counter (real base = 30, NO timer; +1 on order CTA click, persisted in localStorage) */
   var kpiEl = document.getElementById('kpiLiveCount');
@@ -60,8 +59,8 @@
   window.__mbBumpOrderCounter = bumpOrderCounter;
   paintCount(baseDelivered + storedClicks, false);
 
-  // Increment +1 ONLY when visitor clicks an order CTA (never author credits, never timer)
-  var ORDER_CTA_SEL = 'a[href*="wa.me/554195930627"], a[href*="instagram.com/magiiic_bakery"], [data-quick-add], [data-add-prod]';
+  // Increment +1 ONLY when visitor clicks an order/send CTA (never on mere cart add, never author credits, never timer)
+  var ORDER_CTA_SEL = 'a[href*="wa.me/554195930627"], a[href*="instagram.com/magiiic_bakery"]';
   document.addEventListener('click', function (e) {
     var target = e.target && e.target.closest ? e.target.closest(ORDER_CTA_SEL) : null;
     if (!target) return;
@@ -93,17 +92,7 @@
     })();
   }
 
-  /* 17. CustomEase Proprietary Curves + 18. Apple-style Layer Storytelling */
-  function registerCustomEasings() {
-    if (!window.gsap || !window.CustomEase) return;
-    try {
-      window.gsap.registerPlugin(window.CustomEase);
-      window.CustomEase.create('bakery-out', 'M0,0 C0.18,0.92 0.24,1 1,1');
-      window.CustomEase.create('bakery-inout', 'M0,0 C0.65,0 0.2,1 1,1');
-      window.CustomEase.create('bakery-pop', 'M0,0 C0.2,1.28 0.36,1 1,1');
-    } catch (e) {}
-  }
-
+  /* 18. Apple-style Layer Storytelling */
   function initStorytelling() {
     var sec = document.getElementById('storytelling');
     if (!sec) return;
@@ -252,11 +241,19 @@
       }
     }
 
+    function clampPreviewX(cursorX) {
+      var pw = idxPreview.offsetWidth || 240;
+      var half = pw / 2 + 16;
+      var desired = cursorX + 135;
+      if (desired + pw / 2 > window.innerWidth - 16) desired = cursorX - 135;
+      return Math.max(half, Math.min(window.innerWidth - half, desired));
+    }
+
     rows.forEach(function (row) {
       row.addEventListener('mouseenter', function (e) {
         ptx = e.clientX; pty = e.clientY;
         if (!idxVisible) { px = ptx; py = pty; lastPx = ptx; }
-        idxPreview.style.left = ptx + 'px';
+        idxPreview.style.left = clampPreviewX(ptx).toFixed(1) + 'px';
         idxPreview.style.top = pty + 'px';
         swapPreview(row.getAttribute('data-preview'));
         idxPreview.classList.add('show');
@@ -271,7 +268,7 @@
     window.addEventListener('mousemove', function (e) {
       ptx = e.clientX; pty = e.clientY;
       if (prefersReduced && idxVisible) {
-        idxPreview.style.left = (ptx + 120) + 'px';
+        idxPreview.style.left = clampPreviewX(ptx).toFixed(1) + 'px';
         idxPreview.style.top = pty + 'px';
         idxPreview.style.transform = 'translate(-50%,-50%) scale(1)';
       }
@@ -284,7 +281,7 @@
           py += (pty - py) * 0.18;
           var tilt = Math.max(-8, Math.min(8, (px - lastPx) * 0.4));
           lastPx = px;
-          idxPreview.style.left = (px + 135).toFixed(1) + 'px';
+          idxPreview.style.left = clampPreviewX(px).toFixed(1) + 'px';
           idxPreview.style.top = py.toFixed(1) + 'px';
           idxPreview.style.transform = 'translate(-50%,-50%) rotate(' + tilt.toFixed(2) + 'deg) scale(1)';
         }
@@ -293,7 +290,7 @@
     }
   }
 
-  /* 26. WebGL Liquid Distortion Shader Hover on Portfolio Thumbnails (with graceful fallback) */
+  /* 26. Canvas 2D Liquid Ripple Hover Effect on Portfolio Thumbnails (with graceful CSS fallback) */
   if (!isTouch && !prefersReduced) {
     var thumbs = document.querySelectorAll('.folio-thumb');
     thumbs.forEach(function (th) {
@@ -301,7 +298,6 @@
       if (!img) return;
       var animId = 0;
       th.addEventListener('pointerenter', function () {
-        if (!window.WebGLRenderingContext) return;
         var cv = th.querySelector('.shader-cv');
         if (!cv) {
           cv = document.createElement('canvas');

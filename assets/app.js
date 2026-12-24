@@ -359,27 +359,6 @@
     }, 900);
   }
 
-  /* ---------- Custom Desktop Cursor (mouse only) ---------- */
-  if (!prefersReduced && !isTouch && window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
-    var dot = document.createElement('div'); dot.className = 'custom-cursor-dot'; dot.setAttribute('aria-hidden', 'true');
-    var ring = document.createElement('div'); ring.className = 'custom-cursor-ring'; ring.setAttribute('aria-hidden', 'true');
-    document.body.appendChild(dot); document.body.appendChild(ring);
-    document.body.classList.add('has-cursor');
-    var cx = -100, cy = -100, rx = -100, ry = -100;
-    window.addEventListener('pointermove', function (e) { cx = e.clientX; cy = e.clientY; dot.style.left = cx + 'px'; dot.style.top = cy + 'px'; }, { passive: true });
-    (function loopCursor() {
-      rx += (cx - rx) * 0.18; ry += (cy - ry) * 0.18;
-      ring.style.left = rx + 'px'; ring.style.top = ry + 'px';
-      requestAnimationFrame(loopCursor);
-    })();
-    document.addEventListener('pointerover', function (e) {
-      if (e.target.closest('a,button,summary,input,select,textarea,.car-slide,.folio-thumb')) document.body.classList.add('cursor-hover');
-    }, { passive: true });
-    document.addEventListener('pointerout', function (e) {
-      if (e.target.closest('a,button,summary,input,select,textarea,.car-slide,.folio-thumb')) document.body.classList.remove('cursor-hover');
-    }, { passive: true });
-  }
-
   /* ---------- Cart & Order State ---------- */
   var cart = [];
   var selectedDate = '';
@@ -606,13 +585,17 @@
   var btnClear = document.getElementById('btnClearOrder');
   if (btnClear) btnClear.addEventListener('click', function () {
     cart = []; saveCart();
+    selectedDate = '';
     deliveryInfo = { status: 'none', feeBRL: 0, label: '', cep: '' };
     pickupMode = false;
     lastCepMsg = null;
+    cepReqId += 1;
+    if (cepAbort) { try { cepAbort.abort(); } catch (e) {} cepAbort = null; }
     if (pickupCheck) pickupCheck.checked = false;
     if (cepInput) cepInput.value = '';
     if (cepRes) { cepRes.textContent = ''; cepRes.className = 'cep-result'; }
     renderCart();
+    renderCalendar();
   });
 
   /* ---------- CEP Delivery Lookup (ViaCEP public API) ---------- */
@@ -621,6 +604,8 @@
   var cepRes = document.getElementById('cepResult');
   var pickupCheck = document.getElementById('pickupCheck');
   var lastCepMsg = null;
+  var cepReqId = 0;
+  var cepAbort = null;
 
   if (pickupCheck) {
     pickupCheck.addEventListener('change', function () {
@@ -652,17 +637,31 @@
 
   function lookupCep() {
     if (!cepInput) return;
+    cepReqId += 1;
+    var reqId = cepReqId;
+    if (cepAbort) { try { cepAbort.abort(); } catch (e) {} cepAbort = null; }
     var digits = cepInput.value.replace(/\D/g, '');
     if (digits.length !== 8) {
+      deliveryInfo = { status: 'err', feeBRL: 0, label: '', cep: digits };
       lastCepMsg = { type: 'key', key: 'ordCepInvalid', ok: false };
       renderLastCepMsg();
+      renderCart();
       return;
     }
     lastCepMsg = { type: 'key', key: 'ordCepSearching', ok: true };
     renderLastCepMsg();
-    fetch('https://viacep.com.br/ws/' + digits + '/json/')
-      .then(function (r) { return r.json(); })
+    var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+    cepAbort = ctrl;
+    var timeoutId = ctrl ? setTimeout(function () { ctrl.abort(); }, 8000) : null;
+    fetch('https://viacep.com.br/ws/' + digits + '/json/', ctrl ? { signal: ctrl.signal } : undefined)
+      .then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      })
       .then(function (data) {
+        if (timeoutId) clearTimeout(timeoutId);
+        if (reqId !== cepReqId) return;
+        cepAbort = null;
         if (!data || data.erro) {
           deliveryInfo = { status: 'err', feeBRL: 0, label: '', cep: digits };
           lastCepMsg = { type: 'key', key: 'ordCepNotFound', ok: false };
@@ -692,6 +691,9 @@
         renderCart();
       })
       .catch(function () {
+        if (timeoutId) clearTimeout(timeoutId);
+        if (reqId !== cepReqId) return;
+        cepAbort = null;
         deliveryInfo = { status: 'err', feeBRL: 0, label: '', cep: digits };
         lastCepMsg = { type: 'key', key: 'ordCepError', ok: false };
         renderLastCepMsg();
@@ -812,7 +814,7 @@
   var storyBars = document.getElementById('storyBars');
   var storyTitle = document.getElementById('storyTitle');
   var storyCap = document.getElementById('storyCapText');
-  var activeStory = null, activeSlide = 0, storyTimer = null;
+  var activeStory = null, activeSlide = 0, storyTimer = null, storyTriggerEl = null;
 
   function renderStoryRings() {
     var row = document.getElementById('storiesRow');
@@ -823,7 +825,7 @@
       b.type = 'button';
       b.className = 'story-ring-btn';
       b.innerHTML = '<div class="story-ring"><img src="' + escapeHtml(st.cover) + '" alt="" width="76" height="76" loading="lazy" decoding="async"/></div><span>' + escapeHtml(loc(st.title)) + '</span>';
-      b.addEventListener('click', function () { openStory(i, 0); });
+      b.addEventListener('click', function () { openStory(i, 0, b); });
       row.appendChild(b);
     });
   }
@@ -833,11 +835,17 @@
     if (storyModal) storyModal.classList.remove('open');
     if (storyMedia) storyMedia.textContent = '';
     document.body.style.overflow = '';
+    if (storyTriggerEl) {
+      var t = storyTriggerEl; storyTriggerEl = null;
+      try { t.focus(); } catch (e) {}
+    }
   }
 
-  function openStory(storyIdx, slideIdx) {
+  function openStory(storyIdx, slideIdx, triggerEl) {
     activeStory = D.stories[storyIdx];
     if (!activeStory || !storyModal) return;
+    if (triggerEl) storyTriggerEl = triggerEl;
+    else if (!storyModal.classList.contains('open')) storyTriggerEl = document.activeElement;
     activeSlide = slideIdx;
     storyModal.classList.add('open');
     document.body.style.overflow = 'hidden';
@@ -949,10 +957,12 @@
   var lbImg = document.getElementById('lbImg');
   var lbCap = document.getElementById('lbCap');
   var lbCount = document.getElementById('lbCounter');
-  var lbIdx = 0;
+  var lbIdx = 0, lbTriggerEl = null;
 
-  function openLb(i) {
+  function openLb(i, triggerEl) {
     if (!lb || !slides.length) return;
+    if (triggerEl) lbTriggerEl = triggerEl;
+    else if (!lb.classList.contains('open')) lbTriggerEl = document.activeElement;
     var doOpen = function () {
       lbIdx = ((i % slides.length) + slides.length) % slides.length;
       var sImg = slides[lbIdx].querySelector('img');
@@ -974,18 +984,22 @@
     var doClose = function () {
       lb.classList.remove('open');
       document.body.style.overflow = '';
+      if (lbTriggerEl) {
+        var t = lbTriggerEl; lbTriggerEl = null;
+        try { t.focus(); } catch (e) {}
+      }
     };
     if (window.__withViewTransition) window.__withViewTransition(doClose);
     else doClose();
   }
   slides.forEach(function (sl, i) {
-    sl.addEventListener('click', function () { openLb(i); });
+    sl.addEventListener('click', function () { openLb(i, sl); });
     sl.setAttribute('tabindex', '0');
     sl.setAttribute('role', 'button');
-    sl.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openLb(i); } });
+    sl.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openLb(i, sl); } });
   });
   document.querySelectorAll('.folio-thumb').forEach(function (th, i) {
-    th.addEventListener('click', function () { goSlide(i); openLb(i); });
+    th.addEventListener('click', function () { goSlide(i); openLb(i, th); });
   });
   var lbCloseBtn = document.getElementById('lbClose');
   var lbPrevBtn = document.getElementById('lbPrev');
@@ -996,12 +1010,16 @@
   if (lb) {
     lb.addEventListener('click', function (e) { if (e.target === lb) closeLb(); });
     var lsx = null;
-    lb.addEventListener('pointerdown', function (e) { lsx = e.clientX; });
+    lb.addEventListener('pointerdown', function (e) {
+      if (e.target && e.target.closest && e.target.closest('button')) return;
+      lsx = e.clientX;
+    });
     lb.addEventListener('pointerup', function (e) {
       if (lsx === null) return;
       var dx = e.clientX - lsx; lsx = null;
       if (Math.abs(dx) >= 40) openLb(lbIdx + (dx < 0 ? 1 : -1));
     });
+    lb.addEventListener('pointercancel', function () { lsx = null; });
   }
   window.addEventListener('keydown', function (e) {
     if (lb && lb.classList.contains('open')) {
@@ -1169,6 +1187,21 @@
     renderChatStep();
   }
 
+  function rerenderChatLang() {
+    if (!chatBody) return;
+    var steps = chatSteps();
+    var savedStep = Math.min(chatState.step, steps.length);
+    chatBody.textContent = '';
+    for (var i = 0; i < savedStep; i++) {
+      var st = steps[i];
+      addBubble(st.q, 'bot');
+      var ans = chatState.answers[st.key];
+      if (ans) addBubble(ans, 'user');
+    }
+    chatState.step = savedStep;
+    renderChatStep();
+  }
+
   if (chatFab && chatPanel) {
     chatFab.addEventListener('click', function () {
       var open = chatPanel.classList.toggle('open');
@@ -1249,7 +1282,8 @@
     renderCalendar();
     renderStoryRings();
     fillBudgetTypes();
-    if (chatPanel && chatPanel.classList.contains('open')) resetChat();
+    if (chatPanel && chatPanel.classList.contains('open')) rerenderChatLang();
+    if (window.__syncAdendoLang) window.__syncAdendoLang();
     // Update dynamic OG / Twitter tags too
     var ogT = document.querySelector('meta[property="og:title"]');
     var ogD = document.querySelector('meta[property="og:description"]');
@@ -1312,7 +1346,7 @@
     });
   }
 
-  /* ---------- Initial Hydration (on scroll/tap, or idle fallback at 4.5s — zero TBT in mobile!) ---------- */
+  /* ---------- Initial Hydration (immediate on hash, else scroll/tap/focusin or 1.2s fallback) ---------- */
   initMotion();
   var hydrateDone = false;
   function hydrateWidgets() {
@@ -1320,10 +1354,12 @@
     hydrateDone = true;
     var tasks = [renderProductPrices, renderCart, renderStoryRings, renderCatalog, renderCalendar, fillBudgetTypes];
     tasks.forEach(function (fn, idx) {
-      setTimeout(function () { try { fn(); } catch (e) {} }, idx * 55);
+      setTimeout(function () { try { fn(); } catch (e) {} }, idx * 25);
     });
   }
+  if (location.hash) hydrateWidgets();
   window.addEventListener('scroll', hydrateWidgets, { once: true, passive: true });
   window.addEventListener('pointerdown', hydrateWidgets, { once: true, passive: true });
-  setTimeout(hydrateWidgets, 4500);
+  window.addEventListener('focusin', hydrateWidgets, { once: true, passive: true });
+  setTimeout(hydrateWidgets, 1200);
 })();

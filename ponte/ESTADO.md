@@ -610,3 +610,31 @@ Aplicada **somente** na branch **`missao/melhorias-premium`** do repositório of
 - **`verify-build.mjs`:** `69/69` assets OK, `232/232` chaves HTML (`PT=117 EN=117 ES=117`, `diffEN=[]`, `diffES=[]`), `0` violações WhatsApp, `3/3` avaliações, tema de Natal mantido.
 - **Console / Runtime:** `consoleErrors: []` em ambos os scripts (`verify-branch-fix.mjs` e `verify-branch-fix-valid.mjs`).
 - **Commit na branch `missao/melhorias-premium`:** registrado no log da entrega abaixo (base `5bcf657`, sem merge).
+
+---
+
+## 21. Correção Completa da Auditoria (14 itens + bônus ViewTransition, 2026-12-24)
+
+Aplicada **somente** na branch **`missao/melhorias-premium`** do repositório oficial `HamiltonTrindadeJunior/magic-bakery-landing-page` (`app.min.js?v=0ab0e70b`, `sw.js` `mb-0ab0e70b`). **`main` (`a8e3f8e`)** e **`magic-bakery-preview` (`b26c982`)** **intocados**. Nenhum merge realizado.
+
+| # | Severidade | Correção aplicada | Evidência verificada (Chrome headless em `127.0.0.1:8787`) |
+|---|---|---|---|
+| **1** | Maior | `lookupCep()` (`assets/app.js`) agora zera `deliveryInfo` e chama `renderCart()` quando CEP tem `< 8` dígitos. | ✅ Após `80010-000` (`R$ 12,00` / total `R$ 97,00`), digitar `123` exibe `"Digite um CEP válido com 8 dígitos."` e corrige entrega para `—` / total `R$ 85,00`. |
+| **2** | Maior | Adicionados `cepReqId` + `AbortController` (timeout `8 s`) + checagem `r.ok` em `lookupCep()`, cancelados também em `#btnClearOrder`. | ✅ `fetch` lento (400 ms) cancelado por `Limpar pedido` (60 ms): `cepInputVal: ""`, `cepText: ""`, `cepShow: false`, `totDelivery: "—"`. HTTP `500` exibe `ordCepError`. |
+| **3** | Menor | Removidos `[data-quick-add], [data-add-prod]` de `ORDER_CTA_SEL` (`assets/adendo2.js`); contador `30+` agora sobe `+1` apenas em cliques de envio/encomenda real (nunca no mero "Adicionar"). | ✅ `30+` → quick-add **`30+`** → enviar pedido no WhatsApp **`31+`** (sem duplo incremento). |
+| **4** | Menor | Adicionado `clampPreviewX()` em `#idxFloatPreview` (`assets/adendo2.js`), virando à esquerda do cursor e mantendo margem mínima de `16 px`. | ✅ Em `clientX: 1250` (`1366 px`): `left: 995, right: 1235`, `clipsRight: false`, `clipsLeft: false`. |
+| **5** | Menor | Criada `rerenderChatLang()` em `assets/app.js` (chamada em `applyLang()`), preservando `chatState.step` e `chatState.answers` ao trocar de idioma. | ✅ Chat aberto com 1 resposta (`4` bolhas) → troca PT→EN: mantém `4` bolhas (`firstBot: "Hi! What occasion..."`, `firstUser: "Aniversário"`, `secondBot: "When do you need it?..."`). |
+| **6** | Menor | Restaurado foco ao elemento disparador (`lbTriggerEl` / `storyTriggerEl`) ao fechar `#lightbox` e `#storyModal`; adicionado `pointercancel` e guarda contra `button` no swipe de `#lightbox`. | ✅ `lb` retorna foco para `.folio-thumb`; `story` retorna foco para `.story-ring-btn`. |
+| **7** | Menor | Hidratação imediata quando `location.hash` está presente; listener `focusin` adicionado e fallback reduzido de `4500 ms` para `1200 ms`. | ✅ Abrindo `/#pedido`, após `350 ms`: `catalog: 4`, `stories: 2`, `cal: 40`, `budTypes: 5`. |
+| **8** | Menor | Removidos 7 arquivos órfãos `brownie-pro*` de `assets/` e movido `assets/three.min.js` (`670 KB`) para `ponte/arquivado/configurador-3d/three.min.js` (`~1,16 MB` fora do diretório servido). | ✅ Removidos da árvore da branch (`assets/` limpo; `three.min.js` preservado no arquivo). |
+| **9** | Cosmética | Removido bloco morto `.custom-cursor-dot`/`.custom-cursor-ring` e seu loop `requestAnimationFrame` de `assets/app.js`. | ✅ `deadDot: false`, `deadRing: false`, `follower: true`, `bodyClass: "has-follower"`. |
+| **10** | Cosmética | Removida função morta `registerCustomEasings()` de `assets/adendo2.js`. | ✅ Confirmado no código/build. |
+| **11** | Cosmética | Removido cheque enganoso `WebGLRenderingContext` e atualizado comentário em `assets/adendo2.js` para refletir honestamente efeito Canvas 2D. | ✅ Confirmado no código/build. |
+| **12** | Cosmética | Removido typo `'reboças': 14` de `neighborhoodFees` em `assets/data.js` (mantendo `'rebouças'` e `'reboucas'`). | ✅ Confirmado no código/build. |
+| **13** | Cosmética | Substituído `setTimeout(syncAdendoLang, 20)` por `window.__syncAdendoLang()` chamado diretamente no final de `applyLang()`. | ✅ `hand0` sincroniza junto com `lang: "en"` (`"family recipe"`). |
+| **14** | Cosmética | `#btnClearOrder` agora zera também `selectedDate = ''` e chama `renderCalendar()`. | ✅ `"Data escolhida: 26/12/2026"` → `"Data escolhida: Nenhuma data selecionada"`. |
+| **Bônus** | Menor | Adicionado `.catch(function(){})` em `vt.ready` e `vt.finished` dentro de `withVT()` (`assets/adendo2.js`), eliminando `AbortError: Transition was skipped` em trocas rápidas de idioma. | ✅ `errsAfterRapidLang: 0`, `errs: []`. |
+
+- **`verify-build.mjs`:** `69/69` assets OK, `232/232` chaves HTML (`PT=117 EN=117 ES=117`, `diffEN=[]`, `diffES=[]`), `0` violações WhatsApp, `3/3` avaliações, tema de Natal mantido.
+- **Bundle:** `app.min.js` `88.7 KB` (`?v=0ab0e70b`, `sw.js` `mb-0ab0e70b`).
+- **Commit na branch `missao/melhorias-premium`:** registrado no log da entrega abaixo (pai `4b8e07d`, sem merge).

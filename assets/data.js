@@ -106,7 +106,7 @@ window.MAGIC_DATA = {
       'centro': 12, 'batel': 15, 'água verde': 15, 'agua verde': 15,
       'bigorrilho': 15, 'champagnat': 15, 'mercês': 15, 'merces': 15,
       'cabral': 18, 'juvevê': 16, 'juveve': 16, 'alto da xv': 16,
-      'reboças': 14, 'rebouças': 14, 'reboucas': 14, 'cristo rei': 16,
+      'rebouças': 14, 'reboucas': 14, 'cristo rei': 16,
       'jardim botânico': 18, 'jardim botanico': 18, 'portão': 18, 'portao': 18,
       'seminário': 18, 'seminario': 18, 'campina do siqueira': 18,
       'santa felicidade': 22, 'boqueirão': 22, 'boqueirao': 22,
