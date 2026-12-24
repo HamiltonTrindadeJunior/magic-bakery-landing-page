@@ -5,13 +5,13 @@
  * - Static local assets (CSS/JS/WebP/PNG/SVG/audio): Stale-While-Revalidate.
  * - Third-party API calls (ViaCEP, WhatsApp, Google Fonts): bypass or soft cache.
  */
-const CACHE_VERSION = 'mb-0ab0e70b';
+const CACHE_VERSION = 'mb-2b3f3774';
 const SHELL_ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './assets/styles.min.css',
-  './assets/app.min.js?v=0ab0e70b',
+  './assets/app.min.js?v=2b3f3774',
   './assets/qr-instagram.svg',
   './assets/qr-instagram.png',
   './assets/webp/logo-magic-160.webp',

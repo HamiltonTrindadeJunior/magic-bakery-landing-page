@@ -1170,24 +1170,31 @@
     }
   }
 
+  var chatStepTimer = null;
+
   function answerChat(val) {
     var clean = String(val || '').trim();
     if (!clean) return;
     var steps = chatSteps();
     if (chatState.step >= steps.length) return;
+    clearTimeout(chatStepTimer);
     addBubble(clean, 'user');
     chatState.answers[steps[chatState.step].key] = clean;
     chatState.step += 1;
-    setTimeout(renderChatStep, 220);
+    chatStepTimer = setTimeout(function () { chatStepTimer = null; renderChatStep(); }, 220);
   }
 
   function resetChat() {
+    clearTimeout(chatStepTimer);
+    chatStepTimer = null;
     chatState = { step: 0, answers: {} };
     if (chatBody) chatBody.textContent = '';
     renderChatStep();
   }
 
   function rerenderChatLang() {
+    clearTimeout(chatStepTimer);
+    chatStepTimer = null;
     if (!chatBody) return;
     var steps = chatSteps();
     var savedStep = Math.min(chatState.step, steps.length);
@@ -1346,7 +1353,7 @@
     });
   }
 
-  /* ---------- Initial Hydration (immediate on hash, else scroll/tap/focusin or 1.2s fallback) ---------- */
+  /* ---------- Initial Hydration (immediate on hash, else scroll/tap/focusin or 4.5s idle fallback) ---------- */
   initMotion();
   var hydrateDone = false;
   function hydrateWidgets() {
@@ -1361,5 +1368,5 @@
   window.addEventListener('scroll', hydrateWidgets, { once: true, passive: true });
   window.addEventListener('pointerdown', hydrateWidgets, { once: true, passive: true });
   window.addEventListener('focusin', hydrateWidgets, { once: true, passive: true });
-  setTimeout(hydrateWidgets, 1200);
+  setTimeout(hydrateWidgets, 4500);
 })();

@@ -638,3 +638,19 @@ Aplicada **somente** na branch **`missao/melhorias-premium`** do repositório of
 - **`verify-build.mjs`:** `69/69` assets OK, `232/232` chaves HTML (`PT=117 EN=117 ES=117`, `diffEN=[]`, `diffES=[]`), `0` violações WhatsApp, `3/3` avaliações, tema de Natal mantido.
 - **Bundle:** `app.min.js` `88.7 KB` (`?v=0ab0e70b`, `sw.js` `mb-0ab0e70b`).
 - **Commit na branch `missao/melhorias-premium`:** registrado no log da entrega abaixo (pai `4b8e07d`, sem merge).
+
+---
+
+## 22. Conferência Adversarial + 3 Correções Finais (2026-12-24)
+
+Aplicada **somente** na branch **`missao/melhorias-premium`** do repositório oficial `HamiltonTrindadeJunior/magic-bakery-landing-page` (`app.min.js?v=2b3f3774`, `sw.js` `mb-2b3f3774`). **`main` (`a8e3f8e`)** e **`magic-bakery-preview` (`b26c982`)** **intocados**. Nenhum merge realizado.
+
+| # | Severidade | Correção aplicada | Evidência verificada |
+|---|---|---|---|
+| **1** | Menor | Criado `chatStepTimer` (`assets/app.js`) com `clearTimeout` em `answerChat()`, `resetChat()` e `rerenderChatLang()`, eliminando a race condition de `220 ms` ao trocar idioma após clicar num chip. | ✅ `chatRace220`: antes `botCount: 4, quickRows: 2` (pergunta duplicada) → depois **`botCount: 3, userCount: 2, quickRows: 1`**. |
+| **2** | Menor | Fallback idle de `hydrateWidgets()` (`assets/app.js`) restaurado de `1200 ms` para `4500 ms` (mantendo hidratação imediata em `location.hash`, `scroll`, `pointerdown` e `focusin`). | ✅ `/#orcamento` segue hidratando em `300 ms` (`budTypes: 5, catalog: 4`). Lighthouse local (sem gzip/brotli do CDN): Mobile `93` (`TBT 170 ms`, `CLS 0.092`, `100/100/100`) e Desktop `96` (`TBT 100 ms`, `CLS 0.086`, `100/100/100`). |
+| **3** | Cosmética | Removidas regras CSS mortas `.custom-cursor-dot`, `.custom-cursor-ring` e `.cursor-hover` em `assets/styles.css` (recompilados `styles.min.css` e inline de `index.html`). | ✅ `0` ocorrências em `index.html`, `assets/*.js` e `assets/*.css`; `index.html` reduziu de `130.3 KB` para `129.6 KB`. |
+
+- **`verify-build.mjs`:** `69/69` assets OK, `232/232` chaves HTML (`PT=117 EN=117 ES=117`, `diffEN=[]`, `diffES=[]`), `0` violações WhatsApp, `3/3` avaliações, tema de Natal mantido.
+- **Suíte adversarial (`recheck-1924ec8-dyn.mjs`):** **`errs: []`**, **`warns: []`**, **`httpErrs: []`** (`cepABWinner`, `afterClearSend`, `chatComplete`, `midChatCheck`, `chatRace220`, `5/5 handNotes`, `cnt`, `clampLeft/Right`, `lb`, `storyBackdropFocus`, `mob360` — todos aprovados).
+- **Commit na branch `missao/melhorias-premium`:** registrado no log da entrega abaixo (pai `1924ec8`, sem merge).
