@@ -1,0 +1,45 @@
+<!-- Archived: #configurador 3D Cake Configurator HTML (removed from live page in Round 4) -->
+<!-- Restore inside <main> in build-html.mjs and add nav link <a href="#configurador" data-i18n="navConfig">Monte seu Bolo</a> -->
+<section id="configurador" class="sec-alt"><div class="wrap">
+  <p class="kicker reveal" data-i18n="cfgKicker">Configurador 3D ao vivo</p>
+  <h2 class="reveal" data-i18n="cfgTitle" data-split="true">Monte seu Bolo Mágico</h2>
+  <p class="sub reveal" data-i18n="cfgSub">Gire em 3D, escolha cada detalhe e veja o valor estimado na hora. Depois, é só enviar direto para o pedido no WhatsApp.</p>
+  <div class="configurator-card reveal">
+    <div class="cfg-preview">
+      <div id="cfgCanvasMount">
+        <canvas id="cfgCanvas" aria-label="Bolo 3D interativo da Magic Bakery — arraste para girar"></canvas>
+      </div>
+      <div class="cfg-zoom-bar">
+        <button type="button" class="mini-btn" id="cfgZoomOut" aria-label="Zoom out">−</button>
+        <button type="button" class="mini-btn" id="cfgZoomIn" aria-label="Zoom in">+</button>
+        <button type="button" class="mini-btn" id="cfgResetView" data-i18n="cakeReset">Centralizar</button>
+      </div>
+      <p class="stage-hint" data-i18n="stageHint">Arraste para girar · Role ou use +/− para zoom</p>
+    </div>
+    <div class="cfg-options">
+      <div class="cfg-group"><span class="cfg-label" data-i18n="cfgCoating">Cobertura</span><div class="chip-grid" id="cfgCoatingChips"></div></div>
+      <div class="cfg-group"><span class="cfg-label" data-i18n="cfgTiers">Andares</span><div class="chip-grid" id="cfgTierChips"></div></div>
+      <div class="cfg-group"><span class="cfg-label" data-i18n="cfgSize">Tamanho</span><div class="chip-grid" id="cfgSizeChips"></div></div>
+      <div class="cfg-group"><span class="cfg-label" data-i18n="cfgBatter">Massa</span><div class="chip-grid" id="cfgBatterChips"></div></div>
+      <div class="cfg-group"><span class="cfg-label" data-i18n="cfgFilling">Recheio</span><div class="chip-grid" id="cfgFillingChips"></div></div>
+      <div class="cfg-group"><span class="cfg-label" data-i18n="cfgTopper">Topo</span><div class="chip-grid" id="cfgTopperChips"></div></div>
+      <div class="cfg-summary">
+        <div class="cfg-price-row">
+          <span data-i18n="cfgTotalLabel">Valor estimado</span>
+          <strong class="cfg-price-val" id="cfgLivePrice">R$ 285,00</strong>
+        </div>
+        <div class="cfg-actions">
+          <button type="button" class="btn btn-cta" id="cfgOrderBtn" data-i18n="cfgOrderBtn">Encomendar este bolo</button>
+          <button type="button" class="btn btn-ghost" id="cfgAddCartBtn" data-i18n="cfgAddCartBtn">Adicionar ao carrinho</button>
+        </div>
+        <p class="cfg-fine" data-i18n="cfgNote">Estimativa base — decoração artística complexa é confirmada pela Nicky no WhatsApp.</p>
+      </div>
+    </div>
+  </div>
+</div></section>
+
+<!-- Hero Stage CTA (was inside .hero-stage) -->
+<div class="hero-stage-cta">
+  <span data-i18n="cfgTitle">Monte seu Bolo Mágico</span>
+  <a class="btn btn-cta btn-sm" href="#configurador" data-i18n="cakeCustomizeCta">Personalizar bolo e ver preço ↓</a>
+</div>
