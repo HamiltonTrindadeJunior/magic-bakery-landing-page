@@ -6,11 +6,11 @@ autonomia criativa) e o Adendo 2 (itens 16–28, técnicas das melhores
 landing pages do mundo). Branch de trabalho: `missao/melhorias-premium`.
 Nunca merge na `main` sem aprovação expressa do Hamilton.
 
-## Esforço do Orchestrator NESTA missão (Hamilton, 2026-12-23 22:10)
+## Esforço do Orchestrator (Hamilton, 2026-12-23 22:10–22:11)
 
 - **Planejador = Gemini Neon (High)**
 - **Executor = Gemini Helium (High)**
 
-Esta é uma exceção de missão: substitui, SOMENTE nesta missão, o esforço
-Medium da configuração fixa da ponte (que continua valendo para as demais
-missões). Gemini Carbon permanece descartado — não usar.
+O Hamilton primeiro pediu o High nesta missão e, em seguida, decidiu que
+o High passa a ser a **configuração fixa de TODAS as missões de ponte**
+(substitui o Medium). Gemini Carbon permanece descartado — não usar.
